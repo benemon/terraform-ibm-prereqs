@@ -1,0 +1,223 @@
+# Copyright IBM Corp. 2026
+# SPDX-License-Identifier: MPL-2.0
+
+#------------------------------------------------------------------------------
+# Networking
+#------------------------------------------------------------------------------
+output "vpc_id" {
+  description = "VPC ID."
+  value       = try(ibm_is_vpc.main[0].id, null)
+}
+
+output "subnet_ids" {
+  description = "Subnet IDs, in the order of `subnet_cidrs`."
+  value       = ibm_is_subnet.main[*].id
+}
+
+output "subnet_zones" {
+  description = "Zones of the subnets, in the order of `subnet_cidrs`."
+  value       = ibm_is_subnet.main[*].zone
+}
+
+output "public_gateway_ids" {
+  description = "Public gateway IDs."
+  value       = ibm_is_public_gateway.main[*].id
+}
+
+output "bastion_public_ip" {
+  description = "Floating IP of bastion instance."
+  value       = try(ibm_is_floating_ip.bastion[0].address, null)
+}
+
+output "bastion_private_ip" {
+  description = "Private IP of bastion instance."
+  value       = try(ibm_is_instance.bastion[0].primary_network_interface[0].primary_ip[0].address, null)
+}
+
+output "bastion_security_group_id" {
+  description = "Security group ID of bastion instance."
+  value       = try(ibm_is_security_group.bastion[0].id, null)
+}
+
+#------------------------------------------------------------------------------
+# SSH Key
+#------------------------------------------------------------------------------
+output "ssh_key_id" {
+  description = "ID of the VPC SSH key."
+  value       = try(ibm_is_ssh_key.this[0].id, null)
+}
+
+output "ssh_key_fingerprint" {
+  description = "Fingerprint of the VPC SSH key."
+  value       = try(ibm_is_ssh_key.this[0].fingerprint, null)
+}
+
+#------------------------------------------------------------------------------
+# Key Protect
+#------------------------------------------------------------------------------
+output "key_protect_instance_guid" {
+  description = "GUID of the Key Protect instance holding the root key."
+  value       = local.key_protect_instance_guid
+}
+
+output "kms_key_crn" {
+  description = "CRN of the Key Protect root key."
+  value       = try(ibm_kms_key.this[0].crn, null)
+}
+
+output "kms_key_id" {
+  description = "ID of the Key Protect root key."
+  value       = try(ibm_kms_key.this[0].key_id, null)
+}
+
+#------------------------------------------------------------------------------
+# Key Protect Dedicated (Vault seal)
+#------------------------------------------------------------------------------
+output "vault_seal_keystore_id" {
+  description = "ID of the PKCS #11 keystore for the Vault seal."
+  value       = try(jsondecode(data.local_command.vault_seal_keystore[0].stdout).id, null)
+}
+
+output "vault_seal_pkcs11_endpoint" {
+  description = "Private PKCS #11 endpoint, as host and port, of the Key Protect Dedicated instance."
+  value       = try("${ibm_resource_instance.key_protect_dedicated[0].extensions["endpoints.private_p11"]}:50011", null)
+}
+
+output "vault_seal_pin_secret_crn" {
+  description = "CRN of the Secrets Manager secret holding the PIN of the Vault seal keystore user."
+  value       = try(ibm_sm_arbitrary_secret.vault_seal_pin[0].crn, null)
+}
+
+output "vault_seal_api_key_secret_crn" {
+  description = "CRN of the Secrets Manager secret holding the API key of the Vault seal service ID."
+  value       = try(ibm_sm_arbitrary_secret.vault_seal_api_key[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Secrets Manager
+#------------------------------------------------------------------------------
+output "secrets_manager_instance_guid" {
+  description = "GUID of the Secrets Manager instance holding the secrets."
+  value       = local.secrets_exist ? local.secrets_manager_instance_guid : null
+}
+
+#------------------------------------------------------------------------------
+# TFE Secrets Manager
+#------------------------------------------------------------------------------
+output "tfe_license_secret_crn" {
+  description = "CRN of TFE license Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.tfe_license[0].crn, null)
+}
+
+output "tfe_encryption_password_secret_crn" {
+  description = "CRN of TFE encryption password Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.tfe_encryption_password[0].crn, null)
+}
+
+output "tfe_database_password_secret_crn" {
+  description = "CRN of TFE database password Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.tfe_database_password[0].crn, null)
+}
+
+output "tfe_redis_password_secret_crn" {
+  description = "CRN of TFE Redis password Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.tfe_redis_password[0].crn, null)
+}
+
+output "tfe_tls_secret_crn" {
+  description = "CRN of TFE TLS Secrets Manager imported certificate secret."
+  value       = try(ibm_sm_imported_certificate.tfe_tls[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Vault Secrets Manager
+#------------------------------------------------------------------------------
+output "vault_license_secret_crn" {
+  description = "CRN of Vault license Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.vault_license[0].crn, null)
+}
+
+output "vault_tls_secret_crn" {
+  description = "CRN of Vault TLS Secrets Manager imported certificate secret."
+  value       = try(ibm_sm_imported_certificate.vault_tls[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Boundary Secrets Manager
+#------------------------------------------------------------------------------
+output "boundary_license_secret_crn" {
+  description = "CRN of Boundary license Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.boundary_license[0].crn, null)
+}
+
+output "boundary_database_password_secret_crn" {
+  description = "CRN of Boundary database password Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.boundary_database_password[0].crn, null)
+}
+
+output "boundary_tls_secret_crn" {
+  description = "CRN of Boundary TLS Secrets Manager imported certificate secret."
+  value       = try(ibm_sm_imported_certificate.boundary_tls[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Nomad Secrets Manager
+#------------------------------------------------------------------------------
+output "nomad_license_secret_crn" {
+  description = "CRN of Nomad license Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.nomad_license[0].crn, null)
+}
+
+output "nomad_gossip_encryption_key_secret_crn" {
+  description = "CRN of Nomad gossip encryption key Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.nomad_gossip_encryption_key[0].crn, null)
+}
+
+output "nomad_tls_secret_crn" {
+  description = "CRN of Nomad TLS Secrets Manager imported certificate secret."
+  value       = try(ibm_sm_imported_certificate.nomad_tls[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Consul Secrets Manager
+#------------------------------------------------------------------------------
+output "consul_license_secret_crn" {
+  description = "CRN of Consul license Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.consul_license[0].crn, null)
+}
+
+output "consul_tls_secret_crn" {
+  description = "CRN of Consul TLS Secrets Manager imported certificate secret."
+  value       = try(ibm_sm_imported_certificate.consul_tls[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Object Storage
+#------------------------------------------------------------------------------
+output "cos_instance_id" {
+  description = "CRN of the Object Storage instance holding the snapshot bucket."
+  value       = local.cos_instance_crn
+}
+
+output "snapshot_bucket_name" {
+  description = "Name of the Object Storage bucket for snapshots."
+  value       = try(ibm_cos_bucket.snapshot[0].bucket_name, null)
+}
+
+output "snapshot_bucket_crn" {
+  description = "CRN of the Object Storage bucket for snapshots."
+  value       = try(ibm_cos_bucket.snapshot[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
+# Cloud Logs
+#------------------------------------------------------------------------------
+output "cloud_logs_instance_guid" {
+  description = "GUID of the Cloud Logs instance."
+  value       = try(ibm_resource_instance.cloud_logs[0].guid, null)
+}
+
+output "cloud_logs_instance_crn" {
+  description = "CRN of the Cloud Logs instance."
+  value       = try(ibm_resource_instance.cloud_logs[0].id, null)
+}

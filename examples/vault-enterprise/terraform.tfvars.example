@@ -1,0 +1,35 @@
+# --- Common --- #
+friendly_name_prefix = "<example>"
+common_tags          = ["app:<product>-prereqs", "environment:<test>", "owner:<yourname>"]
+region               = "<eu-gb>"
+resource_group_id    = "<resource_group_id>"
+
+# --- Networking --- #
+create_vpc                     = <true>
+vpc_address_prefix_cidrs       = ["10.0.0.0/20", "10.0.16.0/20", "10.0.32.0/20"]
+subnet_cidrs                   = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24"]
+create_bastion                 = <true>
+bastion_image_id               = "<image_id_in_region>"
+bastion_cidr_allow_ingress_ssh = ["<192.168.1.0/24>"]
+
+# --- SSH Key --- #
+create_ssh_key = <true>
+ssh_public_key = "<ssh-ed25519 AAAA...>"
+
+# --- Key Protect --- #
+create_kms_key                  = <true>
+kms_key_alias                   = "<alias>"
+kms_key_rotation_interval_month = <3>
+
+# --- Secrets Manager Prereq Secrets --- #
+vault_license_secret_value = "<iamafakevaultlicense>"
+vault_tls_cert_pem         = "<vault tls cert pem contents>"
+vault_tls_privkey_pem      = "<vault tls privkey pem contents>"
+vault_tls_ca_bundle_pem    = "<vault tls ca bundle pem contents>"
+
+# --- Key Protect Dedicated (Vault seal) --- #
+create_vault_seal_keystore          = <true>
+key_protect_dedicated_key_directory = "</path/to/persistent/directory>"
+
+# --- Object Storage --- #
+create_snapshot_bucket = <true>

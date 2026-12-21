@@ -1,0 +1,35 @@
+# --- Common --- #
+friendly_name_prefix = "<example>"
+common_tags          = ["app:<product>-prereqs", "environment:<test>", "owner:<yourname>"]
+region               = "<eu-gb>"
+resource_group_id    = "<resource_group_id>"
+
+# --- Networking --- #
+create_vpc                     = <true>
+vpc_address_prefix_cidrs       = ["10.0.0.0/20", "10.0.16.0/20", "10.0.32.0/20"]
+subnet_cidrs                   = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24"]
+create_bastion                 = <true>
+bastion_image_id               = "<image_id_in_region>"
+bastion_cidr_allow_ingress_ssh = ["<192.168.1.0/24>"]
+
+# --- SSH Key --- #
+create_ssh_key = <true>
+ssh_public_key = "<ssh-ed25519 AAAA...>"
+
+# --- Key Protect --- #
+create_kms_key                  = <true>
+kms_key_alias                   = "<alias>"
+kms_key_rotation_interval_month = <3>
+
+# --- Secrets Manager Prereq Secrets --- #
+tfe_license_secret_value             = "<iamafaketfelicense>"
+tfe_encryption_password_secret_value = "<iamafaketfeencryptionpassword>"
+tfe_database_password_secret_value   = "<iamafaketfedatabasepassword>"
+tfe_redis_password_secret_value      = "<iamafaketferedispassword>"
+tfe_tls_cert_pem                     = "<tfe tls cert pem contents>"
+tfe_tls_privkey_pem                  = "<tfe tls privkey pem contents>"
+tfe_tls_ca_bundle_pem                = "<tfe tls ca bundle pem contents>"
+
+# --- Cloud Logs --- #
+create_cloud_logs_instance = <true>
+cloud_logs_retention_days  = <30>

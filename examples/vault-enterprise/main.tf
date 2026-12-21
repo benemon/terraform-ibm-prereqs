@@ -1,0 +1,56 @@
+# Copyright IBM Corp. 2026
+# SPDX-License-Identifier: MPL-2.0
+
+terraform {
+  required_version = ">= 1.16"
+  required_providers {
+    ibm = {
+      source  = "IBM-Cloud/ibm"
+      version = ">= 2.12.0"
+    }
+  }
+}
+
+provider "ibm" {
+  region = var.region
+}
+
+module "prereqs" {
+  source = "../.."
+
+  # --- Common --- #
+  friendly_name_prefix = var.friendly_name_prefix
+  common_tags          = var.common_tags
+  region               = var.region
+  resource_group_id    = var.resource_group_id
+
+  # --- Networking --- #
+  create_vpc                     = var.create_vpc
+  vpc_address_prefix_cidrs       = var.vpc_address_prefix_cidrs
+  subnet_cidrs                   = var.subnet_cidrs
+  create_bastion                 = var.create_bastion
+  bastion_image_id               = var.bastion_image_id
+  bastion_cidr_allow_ingress_ssh = var.bastion_cidr_allow_ingress_ssh
+
+  # --- SSH Key --- #
+  create_ssh_key = var.create_ssh_key
+  ssh_public_key = var.ssh_public_key
+
+  # --- Key Protect --- #
+  create_kms_key                  = var.create_kms_key
+  kms_key_alias                   = var.kms_key_alias
+  kms_key_rotation_interval_month = var.kms_key_rotation_interval_month
+
+  # --- Secrets Manager Prereq Secrets --- #
+  vault_license_secret_value = var.vault_license_secret_value
+  vault_tls_cert_pem         = var.vault_tls_cert_pem
+  vault_tls_privkey_pem      = var.vault_tls_privkey_pem
+  vault_tls_ca_bundle_pem    = var.vault_tls_ca_bundle_pem
+
+  # --- Key Protect Dedicated (Vault seal) --- #
+  create_vault_seal_keystore          = var.create_vault_seal_keystore
+  key_protect_dedicated_key_directory = var.key_protect_dedicated_key_directory
+
+  # --- Object Storage --- #
+  create_snapshot_bucket = var.create_snapshot_bucket
+}
