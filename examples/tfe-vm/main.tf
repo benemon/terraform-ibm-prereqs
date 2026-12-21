@@ -29,7 +29,7 @@ module "prereqs" {
   vpc_address_prefix_cidrs       = var.vpc_address_prefix_cidrs
   subnet_cidrs                   = var.subnet_cidrs
   create_bastion                 = var.create_bastion
-  bastion_image_id               = var.bastion_image_id
+  vsi_host_distribution          = var.vsi_host_distribution
   bastion_cidr_allow_ingress_ssh = var.bastion_cidr_allow_ingress_ssh
 
   # --- SSH Key --- #

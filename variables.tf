@@ -82,12 +82,18 @@ variable "create_bastion" {
 
 variable "bastion_image_id" {
   type        = string
-  description = "ID of the image for the bastion instance. Image IDs are specific to a region."
+  description = "Custom image ID for the bastion instance. Defaults to the stock image for `vsi_host_distribution`."
   default     = null
+}
+
+variable "vsi_host_distribution" {
+  type        = string
+  description = "Base distribution to use when resolving the module's shared virtual server image output. Valid values are `rhel` and `ubuntu`."
+  default     = "rhel"
 
   validation {
-    condition     = var.create_bastion ? var.bastion_image_id != null : true
-    error_message = "`bastion_image_id` must be set when `create_bastion` is `true`."
+    condition     = contains(["rhel", "ubuntu"], var.vsi_host_distribution)
+    error_message = "`vsi_host_distribution` must be either `rhel` or `ubuntu`."
   }
 }
 
@@ -162,7 +168,7 @@ variable "create_kms_key" {
 
 variable "create_key_protect_instance" {
   type        = bool
-  description = "Boolean to create a Key Protect instance for the root key. Only valid when `create_kms_key` is `true`."
+  description = "Boolean to create a Key Protect instance for the root key. Only valid when `create_kms_key` is `true`. Ignored when `create_vault_seal_keystore` is `true`: the root key is then created in the Key Protect Dedicated instance."
   default     = true
 }
 
@@ -172,8 +178,13 @@ variable "key_protect_instance_guid" {
   default     = null
 
   validation {
-    condition     = var.create_kms_key ? var.create_key_protect_instance != (var.key_protect_instance_guid != null) : true
+    condition     = var.create_kms_key && !var.create_vault_seal_keystore ? var.create_key_protect_instance != (var.key_protect_instance_guid != null) : true
     error_message = "Set `key_protect_instance_guid` when `create_key_protect_instance` is `false`, and leave it `null` when `create_key_protect_instance` is `true`."
+  }
+
+  validation {
+    condition     = var.create_vault_seal_keystore ? var.key_protect_instance_guid == null : true
+    error_message = "`key_protect_instance_guid` must be `null` when `create_vault_seal_keystore` is `true`: the root key is created in the Key Protect Dedicated instance."
   }
 }
 
@@ -208,7 +219,7 @@ variable "kms_key_force_delete" {
 
 variable "kms_authorize_block_storage" {
   type        = bool
-  description = "Boolean to authorize VPC block storage to use the Key Protect instance, so that volumes can be encrypted with the root key."
+  description = "Boolean to authorize VPC block storage to use the Key Protect instance this module creates, so that volumes can be encrypted with the root key. An existing instance must already be authorized."
   default     = true
 }
 
@@ -217,8 +228,25 @@ variable "kms_authorize_block_storage" {
 #------------------------------------------------------------------------------
 variable "create_vault_seal_keystore" {
   type        = bool
-  description = "Boolean to create a Key Protect Dedicated instance with a PKCS #11 keystore for the Vault seal. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs."
+  description = "Boolean to create a PKCS #11 keystore for the Vault seal on a Key Protect Dedicated instance. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs."
   default     = false
+}
+
+variable "create_key_protect_dedicated_instance" {
+  type        = bool
+  description = "Boolean to create a Key Protect Dedicated instance for the Vault seal keystore. Only valid when `create_vault_seal_keystore` is `true`."
+  default     = true
+}
+
+variable "key_protect_dedicated_instance_guid" {
+  type        = string
+  description = "GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in when `create_key_protect_dedicated_instance` is `false`. `key_protect_dedicated_key_directory` must hold the key files written when that instance was created. An instance holds up to five keystores."
+  default     = null
+
+  validation {
+    condition     = var.create_vault_seal_keystore ? var.create_key_protect_dedicated_instance != (var.key_protect_dedicated_instance_guid != null) : true
+    error_message = "Set `key_protect_dedicated_instance_guid` when `create_key_protect_dedicated_instance` is `false`, and leave it `null` when `create_key_protect_dedicated_instance` is `true`."
+  }
 }
 
 variable "key_protect_dedicated_crypto_units" {
@@ -234,7 +262,7 @@ variable "key_protect_dedicated_crypto_units" {
 
 variable "key_protect_dedicated_key_directory" {
   type        = string
-  description = "Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written. Losing these files loses control of the crypto units."
+  description = "Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written, or were written when an existing instance was created. Losing these files loses control of the crypto units."
   default     = null
 
   validation {

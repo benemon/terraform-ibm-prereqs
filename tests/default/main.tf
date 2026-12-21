@@ -78,7 +78,7 @@ module "prereqs" {
   vpc_address_prefix_cidrs       = ["10.0.0.0/20", "10.0.16.0/20", "10.0.32.0/20"]
   subnet_cidrs                   = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24"]
   create_bastion                 = true
-  bastion_image_id               = var.bastion_image_id
+  vsi_host_distribution          = "ubuntu"
   bastion_cidr_allow_ingress_ssh = var.bastion_cidr_allow_ingress_ssh
 
   # --- SSH Key --- #

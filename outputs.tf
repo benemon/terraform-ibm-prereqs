@@ -34,6 +34,11 @@ output "bastion_private_ip" {
   value       = try(ibm_is_instance.bastion[0].primary_network_interface[0].primary_ip[0].address, null)
 }
 
+output "vsi_image_id" {
+  description = "Image ID resolved for the selected `vsi_host_distribution`."
+  value       = local.vsi_image_id
+}
+
 output "bastion_security_group_id" {
   description = "Security group ID of bastion instance."
   value       = try(ibm_is_security_group.bastion[0].id, null)
@@ -73,6 +78,11 @@ output "kms_key_id" {
 #------------------------------------------------------------------------------
 # Key Protect Dedicated (Vault seal)
 #------------------------------------------------------------------------------
+output "key_protect_dedicated_instance_guid" {
+  description = "GUID of the Key Protect Dedicated instance holding the Vault seal keystore."
+  value       = local.key_protect_dedicated_instance_guid
+}
+
 output "vault_seal_keystore_id" {
   description = "ID of the PKCS #11 keystore for the Vault seal."
   value       = try(jsondecode(data.local_command.vault_seal_keystore[0].stdout).id, null)
@@ -80,7 +90,7 @@ output "vault_seal_keystore_id" {
 
 output "vault_seal_pkcs11_endpoint" {
   description = "Private PKCS #11 endpoint, as host and port, of the Key Protect Dedicated instance."
-  value       = try("${ibm_resource_instance.key_protect_dedicated[0].extensions["endpoints.private_p11"]}:50011", null)
+  value       = try("${local.key_protect_dedicated_endpoints["endpoints.private_p11"]}:50011", null)
 }
 
 output "vault_seal_pin_secret_crn" {

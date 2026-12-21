@@ -26,7 +26,7 @@ resource "ibm_is_instance" "bastion" {
   count = var.create_bastion ? 1 : 0
 
   name           = "${var.friendly_name_prefix}-bastion"
-  image          = var.bastion_image_id
+  image          = var.bastion_image_id != null ? var.bastion_image_id : local.vsi_image_id
   profile        = var.bastion_profile
   vpc            = local.bastion_vpc_id
   zone           = data.ibm_is_subnet.bastion[0].zone

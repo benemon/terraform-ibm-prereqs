@@ -11,11 +11,6 @@ variable "resource_group_id" {
   description = "ID of the resource group to run the test in."
 }
 
-variable "bastion_image_id" {
-  type        = string
-  description = "ID of an image in `region` for the bastion instance."
-}
-
 variable "bastion_cidr_allow_ingress_ssh" {
   type        = list(string)
   description = "List of source CIDR ranges to allow inbound to bastion on port 22 (SSH)."

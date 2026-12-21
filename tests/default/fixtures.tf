@@ -29,7 +29,7 @@ resource "ibm_is_security_group_rule" "private_allow_egress_all" {
 
 resource "ibm_is_instance" "private" {
   name           = "ci-${local.suffix}-private"
-  image          = var.bastion_image_id
+  image          = module.prereqs.vsi_image_id
   profile        = "bx2-2x8"
   vpc            = module.prereqs.vpc_id
   zone           = module.prereqs.subnet_zones[1]

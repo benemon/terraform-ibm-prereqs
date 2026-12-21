@@ -57,14 +57,14 @@ variable "create_bastion" {
   default     = false
 }
 
-variable "bastion_image_id" {
+variable "vsi_host_distribution" {
   type        = string
-  description = "ID of the image for the bastion instance. Image IDs are specific to a region."
-  default     = null
+  description = "Base distribution to use when resolving the module's shared virtual server image output. Valid values are `rhel` and `ubuntu`."
+  default     = "rhel"
 
   validation {
-    condition     = var.create_bastion ? var.bastion_image_id != null : true
-    error_message = "`bastion_image_id` must be set when `create_bastion` is `true`."
+    condition     = contains(["rhel", "ubuntu"], var.vsi_host_distribution)
+    error_message = "`vsi_host_distribution` must be either `rhel` or `ubuntu`."
   }
 }
 

@@ -16,6 +16,11 @@ output "subnet_zones" {
   value       = module.prereqs.subnet_zones
 }
 
+output "vsi_image_id" {
+  description = "Image ID resolved for the selected `vsi_host_distribution`."
+  value       = module.prereqs.vsi_image_id
+}
+
 output "bastion_public_ip" {
   description = "Floating IP of bastion instance."
   value       = module.prereqs.bastion_public_ip

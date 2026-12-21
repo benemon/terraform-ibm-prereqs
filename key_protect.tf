@@ -5,11 +5,22 @@
 # Key Protect Instance
 #------------------------------------------------------------------------------
 locals {
-  key_protect_instance_guid = var.create_kms_key ? (var.create_key_protect_instance ? ibm_resource_instance.key_protect[0].guid : var.key_protect_instance_guid) : null
+  create_key_protect_instance = var.create_kms_key && var.create_key_protect_instance && !var.create_vault_seal_keystore
+
+  # A Key Protect Dedicated instance, when there is one, also holds the root key, so that no second instance is paid for.
+  key_protect_instance_guid = var.create_kms_key ? (
+    var.create_vault_seal_keystore ? local.key_protect_dedicated_instance_guid : (
+      var.create_key_protect_instance ? ibm_resource_instance.key_protect[0].guid : var.key_protect_instance_guid
+    )
+  ) : null
+
+  # An authorization that names only the Key Protect instance can exist once, so the deployment that creates
+  # the instance owns it.
+  key_protect_instance_created = local.create_key_protect_instance || (var.create_kms_key && local.create_key_protect_dedicated_instance)
 }
 
 resource "ibm_resource_instance" "key_protect" {
-  count = var.create_kms_key && var.create_key_protect_instance ? 1 : 0
+  count = local.create_key_protect_instance ? 1 : 0
 
   name              = "${var.friendly_name_prefix}-key-protect"
   service           = "kms"
@@ -30,6 +41,9 @@ resource "ibm_kms_key" "this" {
   key_name     = "${var.friendly_name_prefix}-${var.kms_key_name}"
   standard_key = false
   force_delete = var.kms_key_force_delete
+
+  # The crypto units of a Dedicated instance are initialised by an action on its creation.
+  depends_on = [ibm_resource_instance.key_protect_dedicated]
 }
 
 resource "ibm_kms_key_alias" "this" {
@@ -55,7 +69,7 @@ resource "ibm_kms_key_policies" "this" {
 # Service Authorizations
 #------------------------------------------------------------------------------
 resource "ibm_iam_authorization_policy" "block_storage_kms" {
-  count = var.create_kms_key && var.kms_authorize_block_storage ? 1 : 0
+  count = local.key_protect_instance_created && var.kms_authorize_block_storage ? 1 : 0
 
   source_service_name         = "server-protect"
   target_service_name         = "kms"

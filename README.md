@@ -18,7 +18,40 @@ Every feature is off by default. Set the `create_*` inputs and secret values for
 | Log destination | `create_cloud_logs_instance` | Cloud Logs instance |
 | Nomad TLS | `create_nomad_tls_self_signed` | Self-signed CA and server certificate, stored as an imported certificate |
 
-Key Protect, Secrets Manager and Object Storage are service instances that are billed while they exist. IBM Cloud keeps a deleted service instance in reclamation for seven days. A deleted Secrets Manager instance stays registered against the root key for that time, so `kms_key_force_delete` defaults to `true` to let `terraform destroy` complete in one run. Set it to `false` to have Key Protect refuse to delete a key that still has registrations. Each can be created by this module or supplied as an existing instance (`key_protect_instance_guid`, `secrets_manager_instance_guid`, `cos_instance_id`).
+Key Protect, Secrets Manager and Object Storage are service instances that are billed while they exist. IBM Cloud keeps a deleted service instance in reclamation for seven days. A deleted Secrets Manager instance stays registered against the root key for that time, so `kms_key_force_delete` defaults to `true` to let `terraform destroy` complete in one run. Set it to `false` to have Key Protect refuse to delete a key that still has registrations. Each can be created by this module or supplied as an existing instance (`key_protect_instance_guid`, `key_protect_dedicated_instance_guid`, `secrets_manager_instance_guid`, `cos_instance_id`).
+
+## Reusing service instances
+
+One instance of each service serves every product. The secrets of all products go into one Secrets Manager instance, each product in its own secret group.
+
+When the module is applied more than once, for example once per product or per environment, create the instances in the first deployment and pass them to the others. Otherwise each deployment creates and is billed for its own.
+
+First deployment, which creates the instances:
+
+```hcl
+create_kms_key         = true
+create_snapshot_bucket = true
+# Secrets Manager is created when any secret value is set.
+```
+
+Later deployments, using the first deployment's outputs:
+
+```hcl
+create_secrets_manager_instance = false
+secrets_manager_instance_guid   = "<secrets_manager_instance_guid>"
+
+create_key_protect_instance = false
+key_protect_instance_guid   = "<key_protect_instance_guid>"
+
+create_cos_instance = false
+cos_instance_id     = "<cos_instance_id>"
+```
+
+Destroy the later deployments before the first.
+
+The deployment that creates a Key Protect instance also creates the authorization that lets VPC block storage use it. Later deployments use that authorization and do not create their own.
+
+A Key Protect Dedicated instance created for the Vault seal serves the other products in the same way. Pass its `key_protect_dedicated_instance_guid` output as `key_protect_instance_guid`: the later deployment gets its own root key in the Dedicated instance, for encryption at rest and for the Boundary `ibmkp` KMS, and no Key Protect instance of its own.
 
 ## Where to run it
 
@@ -43,9 +76,13 @@ Requirements on the machine running Terraform:
    └── vault-enterprise/
    ```
 
-1. Copy `terraform.tfvars.example` to `terraform.tfvars` and set the values. Image IDs are specific to a region; list them with `ibmcloud is images --visibility public`.
+1. Copy `terraform.tfvars.example` to `terraform.tfvars` and set the values.
 1. Run `terraform init` and `terraform apply`.
 1. Pass the outputs to the product module.
+
+### Images
+
+The module resolves the newest IBM stock image in `region` for `vsi_host_distribution` (Red Hat Enterprise Linux 9 or Ubuntu 24.04) and outputs it as `vsi_image_id`, for the bastion and for the product modules.
 
 ### Network
 
@@ -84,14 +121,26 @@ The `IBM-Cloud/ibm` provider cannot yet initialise a Dedicated instance or creat
 - `bash`, `jq` and `script`.
 - `key_protect_dedicated_key_directory`: a directory that persists. The administrator signature key and master key share files are written there. Keep it and back it up: without these files the crypto units cannot be administered and the instance cannot be destroyed by Terraform.
 
+When `create_kms_key` is also `true`, the root key for encryption at rest is created in the Dedicated instance and no standard Key Protect instance is created.
+
+A Dedicated instance holds up to five keystores. To add a keystore for another Vault cluster to an existing instance, pass the first deployment's `key_protect_dedicated_instance_guid` output and the same key directory:
+
+```hcl
+create_vault_seal_keystore            = true
+create_key_protect_dedicated_instance = false
+key_protect_dedicated_instance_guid   = "<key_protect_dedicated_instance_guid>"
+key_protect_dedicated_key_directory   = "</path/to/the/first/deployment's/directory>"
+```
+
 A Dedicated instance has a minimum of two crypto units, each billed by the hour. At the December 2026 list price in `eu-gb` that is about GBP 2,350 a month; check the IBM Cloud catalog for current pricing.
 
-`terraform destroy` removes the keystore and its users before the instance. The key files and `auth.json`, which holds the signature key passphrase, stay in `key_protect_dedicated_key_directory`; restrict access to it, and remove them once the destroy has completed, before the directory is used for another instance.
+`terraform destroy` removes this deployment's keystore and its users, and then the instance if this deployment created it. The key files and `auth.json`, which holds the signature key passphrase, stay in `key_protect_dedicated_key_directory`; restrict access to it, and remove them once the destroy has completed, before the directory is used for another instance.
 
-If the setup action fails, Terraform does not run it again on the next apply. The instance exists and is billed from that point. Fix the cause, then recreate the instance:
+If the setup action fails, Terraform does not run it again on the next apply. The instance exists and is billed from that point. Fix the cause, then recreate the resource whose action failed:
 
 ```shell
-terraform apply -replace='module.prereqs.ibm_resource_instance.key_protect_dedicated[0]'
+terraform apply -replace='module.prereqs.ibm_resource_instance.key_protect_dedicated[0]'   # crypto unit initialisation failed
+terraform apply -replace='module.prereqs.terraform_data.vault_seal_keystore[0]'           # keystore creation failed
 ```
 
 Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpoint`, `vault_seal_pin_secret_crn` and `vault_seal_api_key_secret_crn`.
@@ -114,6 +163,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="provider_ibm"></a> [ibm](#provider\_ibm) | >= 2.12.0 |
 | <a name="provider_local"></a> [local](#provider\_local) | >= 2.8.0 |
 | <a name="provider_random"></a> [random](#provider\_random) | >= 3.4.3 |
+| <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
 | <a name="provider_tls"></a> [tls](#provider\_tls) | >= 4.0.0 |
 
 ## Resources
@@ -172,13 +222,17 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [local_file.tls_fullchain](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_sensitive_file.tls_privkey](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/sensitive_file) | resource |
 | [random_password.key_protect_dedicated](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
+| [random_password.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
+| [terraform_data.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 | [tls_cert_request.server](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/cert_request) | resource |
 | [tls_locally_signed_cert.server](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/locally_signed_cert) | resource |
 | [tls_private_key.nomad_ca](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/private_key) | resource |
 | [tls_private_key.server](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/private_key) | resource |
 | [tls_self_signed_cert.nomad_ca](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/self_signed_cert) | resource |
+| [ibm_is_images.stock](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_images) | data source |
 | [ibm_is_subnet.bastion](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_subnet) | data source |
 | [ibm_is_zones.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_zones) | data source |
+| [ibm_resource_instance.key_protect_dedicated](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/resource_instance) | data source |
 | [local_command.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/local/latest/docs/data-sources/command) | data source |
 
 ## Inputs
@@ -189,7 +243,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_region"></a> [region](#input\_region) | IBM Cloud region to create resources in. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | ID of the resource group to create resources in. | `string` | n/a | yes |
 | <a name="input_bastion_cidr_allow_ingress_ssh"></a> [bastion\_cidr\_allow\_ingress\_ssh](#input\_bastion\_cidr\_allow\_ingress\_ssh) | List of source CIDR ranges to allow inbound to bastion on port 22 (SSH). | `list(string)` | `[]` | no |
-| <a name="input_bastion_image_id"></a> [bastion\_image\_id](#input\_bastion\_image\_id) | ID of the image for the bastion instance. Image IDs are specific to a region. | `string` | `null` | no |
+| <a name="input_bastion_image_id"></a> [bastion\_image\_id](#input\_bastion\_image\_id) | Custom image ID for the bastion instance. Defaults to the stock image for `vsi_host_distribution`. | `string` | `null` | no |
 | <a name="input_bastion_profile"></a> [bastion\_profile](#input\_bastion\_profile) | Instance profile for the bastion instance. | `string` | `"bx2-2x8"` | no |
 | <a name="input_bastion_ssh_key_ids"></a> [bastion\_ssh\_key\_ids](#input\_bastion\_ssh\_key\_ids) | List of existing VPC SSH key IDs for the bastion instance. Defaults to the SSH key this module creates. | `list(string)` | `null` | no |
 | <a name="input_bastion_subnet_id"></a> [bastion\_subnet\_id](#input\_bastion\_subnet\_id) | ID of subnet to create the bastion instance in. Defaults to the first subnet this module creates. | `string` | `null` | no |
@@ -214,19 +268,21 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_create_bastion"></a> [create\_bastion](#input\_create\_bastion) | Boolean to create a bastion virtual server instance. | `bool` | `false` | no |
 | <a name="input_create_cloud_logs_instance"></a> [create\_cloud\_logs\_instance](#input\_create\_cloud\_logs\_instance) | Boolean to create a Cloud Logs instance to be used as a log forwarding destination. | `bool` | `false` | no |
 | <a name="input_create_cos_instance"></a> [create\_cos\_instance](#input\_create\_cos\_instance) | Boolean to create an Object Storage instance for the snapshot bucket. Only valid when `create_snapshot_bucket` is `true`. | `bool` | `true` | no |
-| <a name="input_create_key_protect_instance"></a> [create\_key\_protect\_instance](#input\_create\_key\_protect\_instance) | Boolean to create a Key Protect instance for the root key. Only valid when `create_kms_key` is `true`. | `bool` | `true` | no |
+| <a name="input_create_key_protect_dedicated_instance"></a> [create\_key\_protect\_dedicated\_instance](#input\_create\_key\_protect\_dedicated\_instance) | Boolean to create a Key Protect Dedicated instance for the Vault seal keystore. Only valid when `create_vault_seal_keystore` is `true`. | `bool` | `true` | no |
+| <a name="input_create_key_protect_instance"></a> [create\_key\_protect\_instance](#input\_create\_key\_protect\_instance) | Boolean to create a Key Protect instance for the root key. Only valid when `create_kms_key` is `true`. Ignored when `create_vault_seal_keystore` is `true`: the root key is then created in the Key Protect Dedicated instance. | `bool` | `true` | no |
 | <a name="input_create_kms_key"></a> [create\_kms\_key](#input\_create\_kms\_key) | Boolean to create a Key Protect root key. | `bool` | `false` | no |
 | <a name="input_create_nomad_tls_self_signed"></a> [create\_nomad\_tls\_self\_signed](#input\_create\_nomad\_tls\_self\_signed) | Boolean to create Nomad TLS certificates. | `bool` | `false` | no |
 | <a name="input_create_public_gateways"></a> [create\_public\_gateways](#input\_create\_public\_gateways) | Boolean to create a public gateway in each zone that has a subnet and attach it to the subnets of that zone, for outbound internet access. | `bool` | `true` | no |
 | <a name="input_create_secrets_manager_instance"></a> [create\_secrets\_manager\_instance](#input\_create\_secrets\_manager\_instance) | Boolean to create a Secrets Manager instance when any secret value is set. | `bool` | `true` | no |
 | <a name="input_create_snapshot_bucket"></a> [create\_snapshot\_bucket](#input\_create\_snapshot\_bucket) | Boolean to create an Object Storage bucket for snapshots. | `bool` | `false` | no |
 | <a name="input_create_ssh_key"></a> [create\_ssh\_key](#input\_create\_ssh\_key) | Boolean to create a VPC SSH key. | `bool` | `false` | no |
-| <a name="input_create_vault_seal_keystore"></a> [create\_vault\_seal\_keystore](#input\_create\_vault\_seal\_keystore) | Boolean to create a Key Protect Dedicated instance with a PKCS #11 keystore for the Vault seal. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs. | `bool` | `false` | no |
+| <a name="input_create_vault_seal_keystore"></a> [create\_vault\_seal\_keystore](#input\_create\_vault\_seal\_keystore) | Boolean to create a PKCS #11 keystore for the Vault seal on a Key Protect Dedicated instance. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs. | `bool` | `false` | no |
 | <a name="input_create_vpc"></a> [create\_vpc](#input\_create\_vpc) | Boolean to create a VPC. | `bool` | `false` | no |
 | <a name="input_key_protect_dedicated_crypto_units"></a> [key\_protect\_dedicated\_crypto\_units](#input\_key\_protect\_dedicated\_crypto\_units) | Number of crypto units for the Key Protect Dedicated instance. Cannot be changed after creation. | `number` | `2` | no |
-| <a name="input_key_protect_dedicated_key_directory"></a> [key\_protect\_dedicated\_key\_directory](#input\_key\_protect\_dedicated\_key\_directory) | Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written. Losing these files loses control of the crypto units. | `string` | `null` | no |
+| <a name="input_key_protect_dedicated_instance_guid"></a> [key\_protect\_dedicated\_instance\_guid](#input\_key\_protect\_dedicated\_instance\_guid) | GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in when `create_key_protect_dedicated_instance` is `false`. `key_protect_dedicated_key_directory` must hold the key files written when that instance was created. An instance holds up to five keystores. | `string` | `null` | no |
+| <a name="input_key_protect_dedicated_key_directory"></a> [key\_protect\_dedicated\_key\_directory](#input\_key\_protect\_dedicated\_key\_directory) | Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written, or were written when an existing instance was created. Losing these files loses control of the crypto units. | `string` | `null` | no |
 | <a name="input_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#input\_key\_protect\_instance\_guid) | GUID of existing Key Protect instance to create the root key in when `create_key_protect_instance` is `false`. | `string` | `null` | no |
-| <a name="input_kms_authorize_block_storage"></a> [kms\_authorize\_block\_storage](#input\_kms\_authorize\_block\_storage) | Boolean to authorize VPC block storage to use the Key Protect instance, so that volumes can be encrypted with the root key. | `bool` | `true` | no |
+| <a name="input_kms_authorize_block_storage"></a> [kms\_authorize\_block\_storage](#input\_kms\_authorize\_block\_storage) | Boolean to authorize VPC block storage to use the Key Protect instance this module creates, so that volumes can be encrypted with the root key. An existing instance must already be authorized. | `bool` | `true` | no |
 | <a name="input_kms_key_alias"></a> [kms\_key\_alias](#input\_kms\_key\_alias) | Alias for Key Protect root key. | `string` | `null` | no |
 | <a name="input_kms_key_force_delete"></a> [kms\_key\_force\_delete](#input\_kms\_key\_force\_delete) | Boolean to delete the root key even when resources are still registered against it. A deleted Secrets Manager instance stays registered for the seven days IBM Cloud keeps it in reclamation, so `false` blocks `terraform destroy` until the reclamation is finalised. | `bool` | `true` | no |
 | <a name="input_kms_key_name"></a> [kms\_key\_name](#input\_kms\_key\_name) | Name of Key Protect root key. | `string` | `"root-key"` | no |
@@ -267,6 +323,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_vpc_address_prefix_cidrs"></a> [vpc\_address\_prefix\_cidrs](#input\_vpc\_address\_prefix\_cidrs) | List of address prefix CIDR ranges to create in VPC, one per zone, in zone order. | `list(string)` | `[]` | no |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of existing VPC to create the bastion in when `create_vpc` is `false`. | `string` | `null` | no |
 | <a name="input_vpc_name"></a> [vpc\_name](#input\_vpc\_name) | Name of VPC. | `string` | `"vpc"` | no |
+| <a name="input_vsi_host_distribution"></a> [vsi\_host\_distribution](#input\_vsi\_host\_distribution) | Base distribution to use when resolving the module's shared virtual server image output. Valid values are `rhel` and `ubuntu`. | `string` | `"rhel"` | no |
 
 ## Outputs
 
@@ -283,6 +340,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_consul_license_secret_crn"></a> [consul\_license\_secret\_crn](#output\_consul\_license\_secret\_crn) | CRN of Consul license Secrets Manager secret. |
 | <a name="output_consul_tls_secret_crn"></a> [consul\_tls\_secret\_crn](#output\_consul\_tls\_secret\_crn) | CRN of Consul TLS Secrets Manager imported certificate secret. |
 | <a name="output_cos_instance_id"></a> [cos\_instance\_id](#output\_cos\_instance\_id) | CRN of the Object Storage instance holding the snapshot bucket. |
+| <a name="output_key_protect_dedicated_instance_guid"></a> [key\_protect\_dedicated\_instance\_guid](#output\_key\_protect\_dedicated\_instance\_guid) | GUID of the Key Protect Dedicated instance holding the Vault seal keystore. |
 | <a name="output_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#output\_key\_protect\_instance\_guid) | GUID of the Key Protect instance holding the root key. |
 | <a name="output_kms_key_crn"></a> [kms\_key\_crn](#output\_kms\_key\_crn) | CRN of the Key Protect root key. |
 | <a name="output_kms_key_id"></a> [kms\_key\_id](#output\_kms\_key\_id) | ID of the Key Protect root key. |
@@ -309,4 +367,5 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_vault_seal_pkcs11_endpoint"></a> [vault\_seal\_pkcs11\_endpoint](#output\_vault\_seal\_pkcs11\_endpoint) | Private PKCS #11 endpoint, as host and port, of the Key Protect Dedicated instance. |
 | <a name="output_vault_tls_secret_crn"></a> [vault\_tls\_secret\_crn](#output\_vault\_tls\_secret\_crn) | CRN of Vault TLS Secrets Manager imported certificate secret. |
 | <a name="output_vpc_id"></a> [vpc\_id](#output\_vpc\_id) | VPC ID. |
+| <a name="output_vsi_image_id"></a> [vsi\_image\_id](#output\_vsi\_image\_id) | Image ID resolved for the selected `vsi_host_distribution`. |
 <!-- END_TF_DOCS -->

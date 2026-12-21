@@ -21,6 +21,11 @@ output "public_gateway_ids" {
   value       = module.prereqs.public_gateway_ids
 }
 
+output "vsi_image_id" {
+  description = "Image ID resolved for the selected `vsi_host_distribution`."
+  value       = module.prereqs.vsi_image_id
+}
+
 output "bastion_public_ip" {
   description = "Floating IP of bastion instance."
   value       = module.prereqs.bastion_public_ip
@@ -59,6 +64,11 @@ output "kms_key_crn" {
 output "kms_key_id" {
   description = "ID of the Key Protect root key."
   value       = module.prereqs.kms_key_id
+}
+
+output "key_protect_dedicated_instance_guid" {
+  description = "GUID of the Key Protect Dedicated instance holding the Vault seal keystore."
+  value       = module.prereqs.key_protect_dedicated_instance_guid
 }
 
 output "vault_seal_keystore_id" {
