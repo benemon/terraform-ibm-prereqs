@@ -98,6 +98,14 @@ vpc_address_prefix_cidrs = ["10.0.0.0/20", "10.0.16.0/20", "10.0.32.0/20"]
 subnet_cidrs             = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24"]
 ```
 
+A list longer than the number of zones continues from the first zone. The Vault module takes its load balancer subnets apart from its node subnets, so a Vault deployment needs two subnets a zone:
+
+```hcl
+subnet_cidrs = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24", "10.0.2.0/24", "10.0.18.0/24", "10.0.34.0/24"]
+```
+
+The first three `subnet_ids` are then the Vault module's `net_vault_subnet_ids` and the last three its `net_lb_subnet_ids`.
+
 ### Secrets
 
 Each secret's CRN is an output. A CRN carries the region, the Secrets Manager instance and the secret ID, so a product module needs one reference per secret.
