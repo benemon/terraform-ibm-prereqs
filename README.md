@@ -85,7 +85,7 @@ Requirements on the machine running Terraform:
 
 ### Images
 
-The module resolves the newest IBM stock image in the provider's region for `vsi_host_distribution` (Red Hat Enterprise Linux 9 or Ubuntu 24.04) and outputs it as `vsi_image_id`, for the bastion and for the product modules.
+The module resolves the newest IBM stock image of the newest release in the provider's region for `vsi_host_distribution` (Red Hat Enterprise Linux or Ubuntu) and outputs it as `vsi_image_id`, for the bastion and for the product modules.
 
 ### Network
 
