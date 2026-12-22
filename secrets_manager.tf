@@ -25,7 +25,7 @@ locals {
     var.consul_license_secret_value != null,
     var.consul_tls_cert_pem != null,
   ]))
-  vault_secrets_exist = var.create_vault_seal_keystore || nonsensitive(anytrue([
+  vault_secrets_exist = var.create_vault_seal_keystore || var.create_vault_snapshot_hmac_key || nonsensitive(anytrue([
     var.vault_license_secret_value != null,
     var.vault_tls_cert_pem != null,
   ]))

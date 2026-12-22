@@ -179,3 +179,9 @@ variable "create_snapshot_bucket" {
   description = "Boolean to create an Object Storage bucket for snapshots."
   default     = false
 }
+
+variable "create_vault_snapshot_hmac_key" {
+  type        = bool
+  description = "Boolean to create HMAC credentials with write access to the snapshot bucket and store them in the Vault secret group, for Vault automated snapshots. Only valid when `create_snapshot_bucket` is `true`."
+  default     = false
+}

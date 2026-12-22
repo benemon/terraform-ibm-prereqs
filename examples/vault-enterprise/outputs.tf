@@ -95,3 +95,13 @@ output "cos_instance_id" {
   description = "CRN of the Object Storage instance holding the snapshot bucket."
   value       = module.prereqs.cos_instance_id
 }
+
+output "vault_secret_group_id" {
+  description = "ID of the Secrets Manager secret group holding the Vault secrets."
+  value       = module.prereqs.vault_secret_group_id
+}
+
+output "vault_snapshot_hmac_key_secret_crn" {
+  description = "CRN of the Secrets Manager secret holding the HMAC credentials for Vault automated snapshots."
+  value       = module.prereqs.vault_snapshot_hmac_key_secret_crn
+}

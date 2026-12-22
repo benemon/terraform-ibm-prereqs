@@ -32,4 +32,5 @@ create_vault_seal_keystore          = <true>
 key_protect_dedicated_key_directory = "</path/to/persistent/directory>"
 
 # --- Object Storage --- #
-create_snapshot_bucket = <true>
+create_snapshot_bucket         = <true>
+create_vault_snapshot_hmac_key = <true>

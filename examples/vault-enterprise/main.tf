@@ -52,5 +52,6 @@ module "prereqs" {
   key_protect_dedicated_key_directory = var.key_protect_dedicated_key_directory
 
   # --- Object Storage --- #
-  create_snapshot_bucket = var.create_snapshot_bucket
+  create_snapshot_bucket         = var.create_snapshot_bucket
+  create_vault_snapshot_hmac_key = var.create_vault_snapshot_hmac_key
 }

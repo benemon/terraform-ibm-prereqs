@@ -636,6 +636,23 @@ variable "cos_instance_id" {
   }
 }
 
+variable "create_vault_snapshot_hmac_key" {
+  type        = bool
+  description = "Boolean to create HMAC credentials with write access to the snapshot bucket and store them in the Vault secret group, for Vault automated snapshots. Only valid when `create_snapshot_bucket` is `true`."
+  default     = false
+
+  validation {
+    condition     = var.create_vault_snapshot_hmac_key ? var.create_snapshot_bucket : true
+    error_message = "`create_snapshot_bucket` must be `true` when `create_vault_snapshot_hmac_key` is `true`."
+  }
+}
+
+variable "vault_snapshot_hmac_key_secret_name" {
+  type        = string
+  description = "Name of Secrets Manager secret for the HMAC credentials of Vault automated snapshots."
+  default     = "vault-snapshot-hmac-key"
+}
+
 #------------------------------------------------------------------------------
 # Cloud Logs
 #------------------------------------------------------------------------------

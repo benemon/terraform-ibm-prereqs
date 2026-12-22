@@ -152,6 +152,11 @@ output "vault_tls_secret_crn" {
   value       = try(ibm_sm_imported_certificate.vault_tls[0].crn, null)
 }
 
+output "vault_secret_group_id" {
+  description = "ID of the Secrets Manager secret group holding the Vault secrets."
+  value       = try(ibm_sm_secret_group.vault[0].secret_group_id, null)
+}
+
 #------------------------------------------------------------------------------
 # Boundary Secrets Manager
 #------------------------------------------------------------------------------
@@ -217,6 +222,11 @@ output "snapshot_bucket_name" {
 output "snapshot_bucket_crn" {
   description = "CRN of the Object Storage bucket for snapshots."
   value       = try(ibm_cos_bucket.snapshot[0].crn, null)
+}
+
+output "vault_snapshot_hmac_key_secret_crn" {
+  description = "CRN of the Secrets Manager secret holding the HMAC credentials for Vault automated snapshots."
+  value       = try(ibm_sm_arbitrary_secret.vault_snapshot_hmac_key[0].crn, null)
 }
 
 #------------------------------------------------------------------------------
