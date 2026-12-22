@@ -11,11 +11,13 @@ locals {
     var.tfe_database_password_secret_value != null,
     var.tfe_redis_password_secret_value != null,
     var.tfe_tls_cert_pem != null,
+    var.tfe_tls_public_cert_common_name != null,
   ]))
   boundary_secrets_exist = nonsensitive(anytrue([
     var.boundary_license_secret_value != null,
     var.boundary_database_password_secret_value != null,
     var.boundary_tls_cert_pem != null,
+    var.boundary_tls_public_cert_common_name != null,
   ]))
   nomad_secrets_exist = var.create_nomad_tls_self_signed || nonsensitive(anytrue([
     var.nomad_license_secret_value != null,
@@ -28,6 +30,7 @@ locals {
   vault_secrets_exist = var.create_vault_seal_keystore || nonsensitive(anytrue([
     var.vault_license_secret_value != null,
     var.vault_tls_cert_pem != null,
+    var.vault_tls_public_cert_common_name != null,
   ]))
 
   secrets_exist = anytrue([
@@ -36,9 +39,10 @@ locals {
     local.nomad_secrets_exist,
     local.consul_secrets_exist,
     local.vault_secrets_exist,
+    var.create_public_certificate_configuration,
   ])
 
-  create_secrets_manager_instance = var.create_secrets_manager_instance && local.secrets_exist
+  create_secrets_manager_instance = local.secrets_exist && var.secrets_manager_instance_guid == null
   secrets_manager_instance_guid   = local.create_secrets_manager_instance ? ibm_resource_instance.secrets_manager[0].guid : var.secrets_manager_instance_guid
 }
 

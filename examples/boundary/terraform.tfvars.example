@@ -27,3 +27,10 @@ boundary_database_password_secret_value = "<iamafakeboundarydatabasepassword>"
 boundary_tls_cert_pem                   = "<boundary tls cert pem contents>"
 boundary_tls_privkey_pem                = "<boundary tls privkey pem contents>"
 boundary_tls_ca_bundle_pem              = "<boundary tls ca bundle pem contents>"
+
+# --- Public domain and certificates (optional) --- #
+# create_cis_domain                       = <true>
+# cis_domain_name                         = "<example.com>"
+# create_public_certificate_configuration = <true>
+# lets_encrypt_private_key                = "<Let's Encrypt account private key pem contents>"
+# boundary_tls_public_cert_common_name = "<boundary.example.com>" # in place of boundary_tls_cert_pem; set once the domain is active

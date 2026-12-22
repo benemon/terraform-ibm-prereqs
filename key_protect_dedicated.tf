@@ -5,7 +5,7 @@
 # Key Protect Dedicated Instance
 #------------------------------------------------------------------------------
 locals {
-  create_key_protect_dedicated_instance = var.create_vault_seal_keystore && var.create_key_protect_dedicated_instance
+  create_key_protect_dedicated_instance = var.create_vault_seal_keystore && var.key_protect_dedicated_instance_guid == null
 
   key_protect_dedicated_instance_guid = var.create_vault_seal_keystore ? (
     local.create_key_protect_dedicated_instance ? ibm_resource_instance.key_protect_dedicated[0].guid : var.key_protect_dedicated_instance_guid
@@ -65,7 +65,7 @@ action "local_command" "key_protect_dedicated_init" {
 }
 
 data "ibm_resource_instance" "key_protect_dedicated" {
-  count = var.create_vault_seal_keystore && !var.create_key_protect_dedicated_instance ? 1 : 0
+  count = var.create_vault_seal_keystore && var.key_protect_dedicated_instance_guid != null ? 1 : 0
 
   identifier = var.key_protect_dedicated_instance_guid
 }

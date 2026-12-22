@@ -157,3 +157,74 @@ variable "boundary_tls_ca_bundle_pem" {
   default     = null
   sensitive   = true
 }
+
+#------------------------------------------------------------------------------
+# Cloud Internet Services and public certificates
+#------------------------------------------------------------------------------
+variable "create_cis_domain" {
+  type        = bool
+  description = "Boolean to create a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar or delegated from the parent domain."
+  default     = false
+}
+
+variable "cis_domain_name" {
+  type        = string
+  description = "Name of the Cloud Internet Services domain to create, a registered domain or a subdomain delegated to it. Required if `create_cis_domain` is `true`."
+  default     = null
+
+  validation {
+    condition     = var.create_cis_domain ? var.cis_domain_name != null : true
+    error_message = "Value must be set when `create_cis_domain` is `true`."
+  }
+}
+
+variable "cis_instance_crn" {
+  type        = string
+  description = "CRN of existing Cloud Internet Services instance, for the domain and for validating public certificates. When `null`, an instance is created when `create_cis_domain` is `true`. The name servers of a domain belong to its instance."
+  default     = null
+}
+
+variable "create_public_certificate_configuration" {
+  type        = bool
+  description = "Boolean to configure the Secrets Manager instance to order public certificates from Let's Encrypt, validated through Cloud Internet Services. Configure each Secrets Manager instance once."
+  default     = false
+
+  validation {
+    condition     = var.create_public_certificate_configuration ? (var.create_cis_domain || var.cis_instance_crn != null) : true
+    error_message = "Either `create_cis_domain` must be `true` or `cis_instance_crn` must be set when `create_public_certificate_configuration` is `true`."
+  }
+}
+
+variable "lets_encrypt_private_key" {
+  type        = string
+  description = "Private key of a registered Let's Encrypt account, in PEM format. Required if `create_public_certificate_configuration` is `true`."
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition     = var.create_public_certificate_configuration ? nonsensitive(var.lets_encrypt_private_key != null) : true
+    error_message = "Value must be set when `create_public_certificate_configuration` is `true`."
+  }
+}
+
+variable "lets_encrypt_environment" {
+  type        = string
+  description = "Let's Encrypt environment the account in `lets_encrypt_private_key` is registered in. Certificates from `staging` are not trusted."
+  default     = "production"
+
+  validation {
+    condition     = contains(["production", "staging"], var.lets_encrypt_environment)
+    error_message = "Value must be `production` or `staging`."
+  }
+}
+
+variable "boundary_tls_public_cert_common_name" {
+  type        = string
+  description = "Fully qualified domain name to order a Boundary TLS certificate for from a public certificate authority, in place of `boundary_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates."
+  default     = null
+
+  validation {
+    condition     = var.boundary_tls_public_cert_common_name != null ? nonsensitive(var.boundary_tls_cert_pem == null) : true
+    error_message = "Set either `boundary_tls_cert_pem` or `boundary_tls_public_cert_common_name`, not both."
+  }
+}

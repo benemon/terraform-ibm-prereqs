@@ -15,6 +15,8 @@ Every feature is off by default. Set the `create_*` inputs and secret values for
 | Secrets | any `*_secret_value` or `*_tls_cert_pem` | Secrets Manager instance, one secret group per product, arbitrary secrets and one imported certificate per product |
 | Vault seal | `create_vault_seal_keystore` | Key Protect Dedicated instance, PKCS #11 keystore, service ID and API key |
 | Snapshot bucket | `create_snapshot_bucket` | Object Storage instance and bucket |
+| Public domain | `create_cis_domain` | Cloud Internet Services instance and domain |
+| Public certificates | `create_public_certificate_configuration`, `*_tls_public_cert_common_name` | Secrets Manager certificate authority and DNS configurations, and one public certificate per product |
 | Log destination | `create_cloud_logs_instance` | Cloud Logs instance |
 | Nomad TLS | `create_nomad_tls_self_signed` | Self-signed CA and server certificate, stored as an imported certificate and written as PEM files to `./certs` |
 
@@ -22,38 +24,46 @@ Key Protect, Key Protect Dedicated, Secrets Manager, Object Storage and Cloud Lo
 
 IBM Cloud keeps a deleted service instance in reclamation for seven days. A deleted Secrets Manager instance stays registered against the root key for that time, so `kms_key_force_delete` defaults to `true` to let `terraform destroy` complete in one run. Set it to `false` to have Key Protect refuse to delete a key that still has registrations.
 
-## Reusing service instances
+## Shared service instances
 
 One instance of each service serves every product. The secrets of all products go into one Secrets Manager instance, each product in its own secret group.
 
-When the module is applied more than once, for example once per product or per environment, create the instances in the first deployment and pass them to the others. Otherwise each deployment creates and is billed for its own.
+Apply this module once for all the products you deploy, and add a product by setting its inputs in the same configuration. The products then share the instances without anything being passed between configurations.
 
-First deployment, which creates the instances:
+Each instance is created by this module unless you supply your own:
+
+| Service | Input for an existing instance |
+|---------|--------------------------------|
+| Key Protect | `key_protect_instance_guid` |
+| Key Protect Dedicated | `key_protect_dedicated_instance_guid` |
+| Secrets Manager | `secrets_manager_instance_guid` |
+| Object Storage | `cos_instance_id` |
+| Cloud Internet Services | `cis_instance_crn` |
+
+An existing Secrets Manager instance must have a public endpoint, which this module reaches from the machine running Terraform. An existing Key Protect instance must already be authorized for VPC block storage, and an existing Object Storage instance for Key Protect: an authorization that names only the instances can exist once, so this module creates it only with the instance.
+
+When `create_vault_seal_keystore` is `true`, the root key for encryption at rest and for the Boundary `ibmkp` KMS is created in the Key Protect Dedicated instance, and no standard Key Protect instance is created.
+
+## Public names and certificates
+
+`create_cis_domain` creates a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar, or delegated from the parent domain with one NS record for each. The name servers belong to the Cloud Internet Services instance, so the delegation is made once and holds for as long as the instance exists.
+
+`create_public_certificate_configuration` configures Secrets Manager to order certificates from Let's Encrypt and to validate them through the domain. It needs the private key of a registered Let's Encrypt account in `lets_encrypt_private_key`; see [Preparing to order public certificates](https://cloud.ibm.com/docs/secrets-manager?topic=secrets-manager-prepare-order-certificates) for how to create one.
+
+A product then takes a public certificate in place of an imported one:
 
 ```hcl
-create_kms_key         = true
-create_snapshot_bucket = true
-# Secrets Manager is created when any secret value is set.
+create_cis_domain                       = true
+cis_domain_name                         = "example.com"
+create_public_certificate_configuration = true
+lets_encrypt_private_key                = file("lets-encrypt-account.pem")
+
+vault_tls_public_cert_common_name    = "vault.example.com"
+boundary_tls_public_cert_common_name = "boundary.example.com"
+tfe_tls_public_cert_common_name      = "tfe.example.com"
 ```
 
-Later deployments, using the first deployment's outputs:
-
-```hcl
-create_secrets_manager_instance = false
-secrets_manager_instance_guid   = "<secrets_manager_instance_guid>"
-
-create_key_protect_instance = false
-key_protect_instance_guid   = "<key_protect_instance_guid>"
-
-create_cos_instance = false
-cos_instance_id     = "<cos_instance_id>"
-```
-
-Destroy the later deployments before the first.
-
-The deployment that creates a Key Protect instance also creates the authorization that lets VPC block storage use it. Later deployments use that authorization and do not create their own.
-
-A Key Protect Dedicated instance created for the Vault seal serves the other products in the same way. Pass its `key_protect_dedicated_instance_guid` output as `key_protect_instance_guid` and set `create_key_protect_instance = false`: the later deployment gets its own root key in the Dedicated instance, for encryption at rest and for the Boundary `ibmkp` KMS, and no Key Protect instance of its own.
+Apply in two steps: first without the `*_tls_public_cert_common_name` inputs, then, once the name servers are set and the domain is active, with them. Secrets Manager renews the certificates. The `*_tls_secret_crn` outputs are the same for either kind of certificate.
 
 ## Where to run it
 
@@ -67,10 +77,11 @@ Requirements on the machine running Terraform:
 
 ## Usage
 
-1. Choose the example for your product:
+1. Choose an example. `all-in-one` deploys the prerequisites of every product from one configuration; the others deploy those of one product:
 
    ```
    examples/
+   ├── all-in-one/
    ├── boundary/
    ├── consul/
    ├── nomad/
@@ -133,13 +144,12 @@ The `IBM-Cloud/ibm` provider cannot initialise a Dedicated instance or create a 
 
 When `create_kms_key` is also `true`, the root key for encryption at rest is created in the Dedicated instance and no standard Key Protect instance is created.
 
-A Dedicated instance holds up to five keystores. To add a keystore for another Vault cluster to an existing instance, pass the first deployment's `key_protect_dedicated_instance_guid` output and the same key directory:
+A Dedicated instance holds up to five keystores. To create the keystore in an existing, initialised instance, pass its GUID and the key directory written when it was created:
 
 ```hcl
-create_vault_seal_keystore            = true
-create_key_protect_dedicated_instance = false
-key_protect_dedicated_instance_guid   = "<key_protect_dedicated_instance_guid>"
-key_protect_dedicated_key_directory   = "</path/to/the/first/deployment's/directory>"
+create_vault_seal_keystore          = true
+key_protect_dedicated_instance_guid = "<key_protect_dedicated_instance_guid>"
+key_protect_dedicated_key_directory = "</path/to/the/instance's/key/directory>"
 ```
 
 A Dedicated instance has a minimum of two crypto units, each billed by the hour. At the December 2026 list price in `eu-gb` that is about GBP 2,350 a month; check the IBM Cloud catalog for current pricing.
@@ -182,9 +192,12 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 
 | Name | Type |
 | ---- | ---- |
+| [ibm_cis.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/cis) | resource |
+| [ibm_cis_domain.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/cis_domain) | resource |
 | [ibm_cos_bucket.snapshot](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/cos_bucket) | resource |
 | [ibm_iam_authorization_policy.block_storage_kms](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
 | [ibm_iam_authorization_policy.cos_kms](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
+| [ibm_iam_authorization_policy.secrets_manager_cis](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
 | [ibm_iam_authorization_policy.secrets_manager_kms](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
 | [ibm_iam_service_api_key.vault_seal](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_service_api_key) | resource |
 | [ibm_iam_service_id.vault_seal](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_service_id) | resource |
@@ -224,6 +237,11 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_imported_certificate.nomad_tls](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_imported_certificate) | resource |
 | [ibm_sm_imported_certificate.tfe_tls](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_imported_certificate) | resource |
 | [ibm_sm_imported_certificate.vault_tls](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_imported_certificate) | resource |
+| [ibm_sm_public_certificate.boundary_tls](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate) | resource |
+| [ibm_sm_public_certificate.tfe_tls](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate) | resource |
+| [ibm_sm_public_certificate.vault_tls](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate) | resource |
+| [ibm_sm_public_certificate_configuration_ca_lets_encrypt.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate_configuration_ca_lets_encrypt) | resource |
+| [ibm_sm_public_certificate_configuration_dns_cis.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate_configuration_dns_cis) | resource |
 | [ibm_sm_secret_group.boundary](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.consul](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.nomad](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
@@ -266,7 +284,11 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_boundary_tls_ca_bundle_pem"></a> [boundary\_tls\_ca\_bundle\_pem](#input\_boundary\_tls\_ca\_bundle\_pem) | Boundary TLS CA bundle in PEM format, stored with the Boundary TLS certificate. | `string` | `null` | no |
 | <a name="input_boundary_tls_cert_pem"></a> [boundary\_tls\_cert\_pem](#input\_boundary\_tls\_cert\_pem) | Boundary TLS certificate in PEM format to create as Secrets Manager imported certificate. | `string` | `null` | no |
 | <a name="input_boundary_tls_privkey_pem"></a> [boundary\_tls\_privkey\_pem](#input\_boundary\_tls\_privkey\_pem) | Boundary TLS private key in PEM format, stored with the Boundary TLS certificate. | `string` | `null` | no |
+| <a name="input_boundary_tls_public_cert_common_name"></a> [boundary\_tls\_public\_cert\_common\_name](#input\_boundary\_tls\_public\_cert\_common\_name) | Fully qualified domain name to order a Boundary TLS certificate for from a public certificate authority, in place of `boundary_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates. | `string` | `null` | no |
 | <a name="input_boundary_tls_secret_name"></a> [boundary\_tls\_secret\_name](#input\_boundary\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Boundary TLS. | `string` | `"boundary-tls"` | no |
+| <a name="input_cis_domain_name"></a> [cis\_domain\_name](#input\_cis\_domain\_name) | Name of the Cloud Internet Services domain to create, a registered domain or a subdomain delegated to it. Required if `create_cis_domain` is `true`. | `string` | `null` | no |
+| <a name="input_cis_instance_crn"></a> [cis\_instance\_crn](#input\_cis\_instance\_crn) | CRN of existing Cloud Internet Services instance, for the domain and for validating public certificates. When `null`, an instance is created when `create_cis_domain` is `true`. The name servers of a domain belong to its instance. | `string` | `null` | no |
+| <a name="input_cis_plan"></a> [cis\_plan](#input\_cis\_plan) | Plan of the Cloud Internet Services instance. | `string` | `"standard-next"` | no |
 | <a name="input_cloud_logs_instance_name"></a> [cloud\_logs\_instance\_name](#input\_cloud\_logs\_instance\_name) | Name of Cloud Logs instance for log forwarding destination. | `string` | `"logs"` | no |
 | <a name="input_cloud_logs_retention_days"></a> [cloud\_logs\_retention\_days](#input\_cloud\_logs\_retention\_days) | Number of days to retain logs within the Cloud Logs instance. | `number` | `30` | no |
 | <a name="input_common_tags"></a> [common\_tags](#input\_common\_tags) | List of common tags for all taggable IBM Cloud resources. IBM Cloud stores tags in lowercase. | `list(string)` | `[]` | no |
@@ -276,29 +298,29 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_consul_tls_cert_pem"></a> [consul\_tls\_cert\_pem](#input\_consul\_tls\_cert\_pem) | Consul TLS certificate in PEM format to create as Secrets Manager imported certificate. | `string` | `null` | no |
 | <a name="input_consul_tls_privkey_pem"></a> [consul\_tls\_privkey\_pem](#input\_consul\_tls\_privkey\_pem) | Consul TLS private key in PEM format, stored with the Consul TLS certificate. | `string` | `null` | no |
 | <a name="input_consul_tls_secret_name"></a> [consul\_tls\_secret\_name](#input\_consul\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Consul TLS. | `string` | `"consul-tls"` | no |
-| <a name="input_cos_instance_id"></a> [cos\_instance\_id](#input\_cos\_instance\_id) | CRN of existing Object Storage instance to create the snapshot bucket in when `create_cos_instance` is `false`. When `create_kms_key` is `true`, the instance must already be authorized to use the Key Protect instance. | `string` | `null` | no |
+| <a name="input_cos_instance_id"></a> [cos\_instance\_id](#input\_cos\_instance\_id) | CRN of existing Object Storage instance to create the snapshot bucket in. When `null`, an Object Storage instance is created. When `create_kms_key` is `true`, an existing instance must already be authorized to use the Key Protect instance. | `string` | `null` | no |
 | <a name="input_create_bastion"></a> [create\_bastion](#input\_create\_bastion) | Boolean to create a bastion virtual server instance. | `bool` | `false` | no |
+| <a name="input_create_cis_domain"></a> [create\_cis\_domain](#input\_create\_cis\_domain) | Boolean to create a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar or delegated from the parent domain. | `bool` | `false` | no |
 | <a name="input_create_cloud_logs_instance"></a> [create\_cloud\_logs\_instance](#input\_create\_cloud\_logs\_instance) | Boolean to create a Cloud Logs instance to be used as a log forwarding destination. | `bool` | `false` | no |
-| <a name="input_create_cos_instance"></a> [create\_cos\_instance](#input\_create\_cos\_instance) | Boolean to create an Object Storage instance for the snapshot bucket. Only valid when `create_snapshot_bucket` is `true`. | `bool` | `true` | no |
-| <a name="input_create_key_protect_dedicated_instance"></a> [create\_key\_protect\_dedicated\_instance](#input\_create\_key\_protect\_dedicated\_instance) | Boolean to create a Key Protect Dedicated instance for the Vault seal keystore. Only valid when `create_vault_seal_keystore` is `true`. | `bool` | `true` | no |
-| <a name="input_create_key_protect_instance"></a> [create\_key\_protect\_instance](#input\_create\_key\_protect\_instance) | Boolean to create a Key Protect instance for the root key. Only valid when `create_kms_key` is `true`. Ignored when `create_vault_seal_keystore` is `true`: the root key is then created in the Key Protect Dedicated instance. | `bool` | `true` | no |
 | <a name="input_create_kms_key"></a> [create\_kms\_key](#input\_create\_kms\_key) | Boolean to create a Key Protect root key. | `bool` | `false` | no |
 | <a name="input_create_nomad_tls_self_signed"></a> [create\_nomad\_tls\_self\_signed](#input\_create\_nomad\_tls\_self\_signed) | Boolean to create Nomad TLS certificates. | `bool` | `false` | no |
+| <a name="input_create_public_certificate_configuration"></a> [create\_public\_certificate\_configuration](#input\_create\_public\_certificate\_configuration) | Boolean to configure the Secrets Manager instance to order public certificates from Let's Encrypt, validated through Cloud Internet Services. Configure each Secrets Manager instance once. | `bool` | `false` | no |
 | <a name="input_create_public_gateways"></a> [create\_public\_gateways](#input\_create\_public\_gateways) | Boolean to create a public gateway in each zone that has a subnet and attach it to the subnets of that zone, for outbound internet access. | `bool` | `true` | no |
-| <a name="input_create_secrets_manager_instance"></a> [create\_secrets\_manager\_instance](#input\_create\_secrets\_manager\_instance) | Boolean to create a Secrets Manager instance when any secret value is set. | `bool` | `true` | no |
 | <a name="input_create_snapshot_bucket"></a> [create\_snapshot\_bucket](#input\_create\_snapshot\_bucket) | Boolean to create an Object Storage bucket for snapshots. | `bool` | `false` | no |
 | <a name="input_create_ssh_key"></a> [create\_ssh\_key](#input\_create\_ssh\_key) | Boolean to create a VPC SSH key. | `bool` | `false` | no |
 | <a name="input_create_vault_seal_keystore"></a> [create\_vault\_seal\_keystore](#input\_create\_vault\_seal\_keystore) | Boolean to create a PKCS #11 keystore for the Vault seal on a Key Protect Dedicated instance. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs. | `bool` | `false` | no |
 | <a name="input_create_vpc"></a> [create\_vpc](#input\_create\_vpc) | Boolean to create a VPC. | `bool` | `false` | no |
 | <a name="input_key_protect_dedicated_crypto_units"></a> [key\_protect\_dedicated\_crypto\_units](#input\_key\_protect\_dedicated\_crypto\_units) | Number of crypto units for the Key Protect Dedicated instance. Cannot be changed after creation. | `number` | `2` | no |
-| <a name="input_key_protect_dedicated_instance_guid"></a> [key\_protect\_dedicated\_instance\_guid](#input\_key\_protect\_dedicated\_instance\_guid) | GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in when `create_key_protect_dedicated_instance` is `false`. `key_protect_dedicated_key_directory` must hold the key files written when that instance was created. | `string` | `null` | no |
+| <a name="input_key_protect_dedicated_instance_guid"></a> [key\_protect\_dedicated\_instance\_guid](#input\_key\_protect\_dedicated\_instance\_guid) | GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in. When `null`, a Key Protect Dedicated instance is created. For an existing instance, `key_protect_dedicated_key_directory` must hold the key files written when that instance was created. | `string` | `null` | no |
 | <a name="input_key_protect_dedicated_key_directory"></a> [key\_protect\_dedicated\_key\_directory](#input\_key\_protect\_dedicated\_key\_directory) | Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written, or were written when an existing instance was created. Losing these files loses control of the crypto units. | `string` | `null` | no |
-| <a name="input_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#input\_key\_protect\_instance\_guid) | GUID of existing Key Protect instance to create the root key in when `create_key_protect_instance` is `false`. | `string` | `null` | no |
+| <a name="input_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#input\_key\_protect\_instance\_guid) | GUID of existing Key Protect instance to create the root key in. When `null`, a Key Protect instance is created, unless `create_vault_seal_keystore` is `true`: the root key is then created in the Key Protect Dedicated instance. An existing instance must already be authorized for VPC block storage. | `string` | `null` | no |
 | <a name="input_kms_authorize_block_storage"></a> [kms\_authorize\_block\_storage](#input\_kms\_authorize\_block\_storage) | Boolean to authorize VPC block storage to use the Key Protect instance this module creates, so that volumes can be encrypted with the root key. An existing instance must already be authorized. | `bool` | `true` | no |
 | <a name="input_kms_key_alias"></a> [kms\_key\_alias](#input\_kms\_key\_alias) | Alias for Key Protect root key. | `string` | `null` | no |
 | <a name="input_kms_key_force_delete"></a> [kms\_key\_force\_delete](#input\_kms\_key\_force\_delete) | Boolean to delete the root key even when resources are still registered against it. A deleted Secrets Manager instance stays registered for the seven days IBM Cloud keeps it in reclamation, so `false` blocks `terraform destroy` until the reclamation is finalised. | `bool` | `true` | no |
 | <a name="input_kms_key_name"></a> [kms\_key\_name](#input\_kms\_key\_name) | Name of Key Protect root key. | `string` | `"root-key"` | no |
 | <a name="input_kms_key_rotation_interval_month"></a> [kms\_key\_rotation\_interval\_month](#input\_kms\_key\_rotation\_interval\_month) | Interval in months at which Key Protect rotates the root key. Must be between 1 and 12. Once set, a rotation policy cannot be removed with Terraform. | `number` | `null` | no |
+| <a name="input_lets_encrypt_environment"></a> [lets\_encrypt\_environment](#input\_lets\_encrypt\_environment) | Let's Encrypt environment the account in `lets_encrypt_private_key` is registered in. Certificates from `staging` are not trusted. | `string` | `"production"` | no |
+| <a name="input_lets_encrypt_private_key"></a> [lets\_encrypt\_private\_key](#input\_lets\_encrypt\_private\_key) | Private key of a registered Let's Encrypt account, in PEM format. Required if `create_public_certificate_configuration` is `true`. | `string` | `null` | no |
 | <a name="input_nomad_fqdn"></a> [nomad\_fqdn](#input\_nomad\_fqdn) | Fully qualified domain name (FQDN) of the Nomad environment. | `string` | `null` | no |
 | <a name="input_nomad_gossip_encryption_key_secret_name"></a> [nomad\_gossip\_encryption\_key\_secret\_name](#input\_nomad\_gossip\_encryption\_key\_secret\_name) | Name of Secrets Manager secret for Nomad gossip encryption key. | `string` | `"nomad-gossip"` | no |
 | <a name="input_nomad_gossip_encryption_key_secret_value"></a> [nomad\_gossip\_encryption\_key\_secret\_value](#input\_nomad\_gossip\_encryption\_key\_secret\_value) | Value of Nomad gossip encryption key to create as Secrets Manager secret. | `string` | `null` | no |
@@ -306,7 +328,9 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_nomad_license_secret_value"></a> [nomad\_license\_secret\_value](#input\_nomad\_license\_secret\_value) | Raw contents of the Nomad license file to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_nomad_region"></a> [nomad\_region](#input\_nomad\_region) | The configured Nomad region. This can match the IBM Cloud region resources are deployed in or could be different. | `string` | `null` | no |
 | <a name="input_nomad_tls_secret_name"></a> [nomad\_tls\_secret\_name](#input\_nomad\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Nomad TLS. Created when `create_nomad_tls_self_signed` is `true`. | `string` | `"nomad-tls"` | no |
-| <a name="input_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#input\_secrets\_manager\_instance\_guid) | GUID of existing Secrets Manager instance to create secrets in when `create_secrets_manager_instance` is `false`. Must be in `region`. | `string` | `null` | no |
+| <a name="input_public_certificate_ca_configuration_name"></a> [public\_certificate\_ca\_configuration\_name](#input\_public\_certificate\_ca\_configuration\_name) | Name of the Secrets Manager certificate authority configuration that public certificates are ordered with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance. | `string` | `"lets-encrypt"` | no |
+| <a name="input_public_certificate_dns_configuration_name"></a> [public\_certificate\_dns\_configuration\_name](#input\_public\_certificate\_dns\_configuration\_name) | Name of the Secrets Manager DNS provider configuration that public certificates are validated with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance. | `string` | `"cloud-internet-services"` | no |
+| <a name="input_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#input\_secrets\_manager\_instance\_guid) | GUID of existing Secrets Manager instance to create secrets in. Must be in `region`. When `null`, a Secrets Manager instance is created when any secret value is set. | `string` | `null` | no |
 | <a name="input_secrets_manager_plan"></a> [secrets\_manager\_plan](#input\_secrets\_manager\_plan) | Plan of the Secrets Manager instance. An account can have one `trial` instance. | `string` | `"standard"` | no |
 | <a name="input_secrets_manager_service_endpoints"></a> [secrets\_manager\_service\_endpoints](#input\_secrets\_manager\_service\_endpoints) | Service endpoints of the Secrets Manager instance. `private` is not reachable from outside IBM Cloud, where Terraform usually runs. | `string` | `"public-and-private"` | no |
 | <a name="input_ssh_key_name"></a> [ssh\_key\_name](#input\_ssh\_key\_name) | Name of VPC SSH key. | `string` | `"ssh-key"` | no |
@@ -323,6 +347,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_tfe_tls_ca_bundle_pem"></a> [tfe\_tls\_ca\_bundle\_pem](#input\_tfe\_tls\_ca\_bundle\_pem) | TFE TLS CA bundle in PEM format, stored with the TFE TLS certificate. | `string` | `null` | no |
 | <a name="input_tfe_tls_cert_pem"></a> [tfe\_tls\_cert\_pem](#input\_tfe\_tls\_cert\_pem) | TFE TLS certificate in PEM format to create as Secrets Manager imported certificate. | `string` | `null` | no |
 | <a name="input_tfe_tls_privkey_pem"></a> [tfe\_tls\_privkey\_pem](#input\_tfe\_tls\_privkey\_pem) | TFE TLS private key in PEM format, stored with the TFE TLS certificate. | `string` | `null` | no |
+| <a name="input_tfe_tls_public_cert_common_name"></a> [tfe\_tls\_public\_cert\_common\_name](#input\_tfe\_tls\_public\_cert\_common\_name) | Fully qualified domain name to order a TFE TLS certificate for from a public certificate authority, in place of `tfe_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates. | `string` | `null` | no |
 | <a name="input_tfe_tls_secret_name"></a> [tfe\_tls\_secret\_name](#input\_tfe\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for TFE TLS. | `string` | `"tfe-tls"` | no |
 | <a name="input_vault_license_secret_name"></a> [vault\_license\_secret\_name](#input\_vault\_license\_secret\_name) | Name of Secrets Manager secret for Vault license. | `string` | `"vault-license"` | no |
 | <a name="input_vault_license_secret_value"></a> [vault\_license\_secret\_value](#input\_vault\_license\_secret\_value) | Raw contents of the Vault license file to create as Secrets Manager secret. | `string` | `null` | no |
@@ -331,6 +356,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_vault_tls_ca_bundle_pem"></a> [vault\_tls\_ca\_bundle\_pem](#input\_vault\_tls\_ca\_bundle\_pem) | Vault TLS CA bundle in PEM format, stored with the Vault TLS certificate. | `string` | `null` | no |
 | <a name="input_vault_tls_cert_pem"></a> [vault\_tls\_cert\_pem](#input\_vault\_tls\_cert\_pem) | Vault TLS certificate in PEM format to create as Secrets Manager imported certificate. | `string` | `null` | no |
 | <a name="input_vault_tls_privkey_pem"></a> [vault\_tls\_privkey\_pem](#input\_vault\_tls\_privkey\_pem) | Vault TLS private key in PEM format, stored with the Vault TLS certificate. | `string` | `null` | no |
+| <a name="input_vault_tls_public_cert_common_name"></a> [vault\_tls\_public\_cert\_common\_name](#input\_vault\_tls\_public\_cert\_common\_name) | Fully qualified domain name to order a Vault TLS certificate for from a public certificate authority, in place of `vault_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates. | `string` | `null` | no |
 | <a name="input_vault_tls_secret_name"></a> [vault\_tls\_secret\_name](#input\_vault\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Vault TLS. | `string` | `"vault-tls"` | no |
 | <a name="input_vpc_address_prefix_cidrs"></a> [vpc\_address\_prefix\_cidrs](#input\_vpc\_address\_prefix\_cidrs) | List of address prefix CIDR ranges to create in VPC, one per zone, in zone order. | `list(string)` | `[]` | no |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of existing VPC to create the bastion in when `create_vpc` is `false`. | `string` | `null` | no |
@@ -346,7 +372,10 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_bastion_security_group_id"></a> [bastion\_security\_group\_id](#output\_bastion\_security\_group\_id) | Security group ID of bastion instance. |
 | <a name="output_boundary_database_password_secret_crn"></a> [boundary\_database\_password\_secret\_crn](#output\_boundary\_database\_password\_secret\_crn) | CRN of Boundary database password Secrets Manager secret. |
 | <a name="output_boundary_license_secret_crn"></a> [boundary\_license\_secret\_crn](#output\_boundary\_license\_secret\_crn) | CRN of Boundary license Secrets Manager secret. |
-| <a name="output_boundary_tls_secret_crn"></a> [boundary\_tls\_secret\_crn](#output\_boundary\_tls\_secret\_crn) | CRN of Boundary TLS Secrets Manager imported certificate secret. |
+| <a name="output_boundary_tls_secret_crn"></a> [boundary\_tls\_secret\_crn](#output\_boundary\_tls\_secret\_crn) | CRN of Boundary TLS Secrets Manager certificate secret. |
+| <a name="output_cis_domain_id"></a> [cis\_domain\_id](#output\_cis\_domain\_id) | ID of the Cloud Internet Services domain. |
+| <a name="output_cis_instance_crn"></a> [cis\_instance\_crn](#output\_cis\_instance\_crn) | CRN of the Cloud Internet Services instance. |
+| <a name="output_cis_name_servers"></a> [cis\_name\_servers](#output\_cis\_name\_servers) | Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain. |
 | <a name="output_cloud_logs_instance_crn"></a> [cloud\_logs\_instance\_crn](#output\_cloud\_logs\_instance\_crn) | CRN of the Cloud Logs instance. |
 | <a name="output_cloud_logs_instance_guid"></a> [cloud\_logs\_instance\_guid](#output\_cloud\_logs\_instance\_guid) | GUID of the Cloud Logs instance. |
 | <a name="output_consul_license_secret_crn"></a> [consul\_license\_secret\_crn](#output\_consul\_license\_secret\_crn) | CRN of Consul license Secrets Manager secret. |
@@ -371,14 +400,14 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_tfe_encryption_password_secret_crn"></a> [tfe\_encryption\_password\_secret\_crn](#output\_tfe\_encryption\_password\_secret\_crn) | CRN of TFE encryption password Secrets Manager secret. |
 | <a name="output_tfe_license_secret_crn"></a> [tfe\_license\_secret\_crn](#output\_tfe\_license\_secret\_crn) | CRN of TFE license Secrets Manager secret. |
 | <a name="output_tfe_redis_password_secret_crn"></a> [tfe\_redis\_password\_secret\_crn](#output\_tfe\_redis\_password\_secret\_crn) | CRN of TFE Redis password Secrets Manager secret. |
-| <a name="output_tfe_tls_secret_crn"></a> [tfe\_tls\_secret\_crn](#output\_tfe\_tls\_secret\_crn) | CRN of TFE TLS Secrets Manager imported certificate secret. |
+| <a name="output_tfe_tls_secret_crn"></a> [tfe\_tls\_secret\_crn](#output\_tfe\_tls\_secret\_crn) | CRN of TFE TLS Secrets Manager certificate secret. |
 | <a name="output_vault_license_secret_crn"></a> [vault\_license\_secret\_crn](#output\_vault\_license\_secret\_crn) | CRN of Vault license Secrets Manager secret. |
 | <a name="output_vault_seal_api_key_secret_crn"></a> [vault\_seal\_api\_key\_secret\_crn](#output\_vault\_seal\_api\_key\_secret\_crn) | CRN of the Secrets Manager secret holding the API key of the Vault seal service ID. |
 | <a name="output_vault_seal_keystore_id"></a> [vault\_seal\_keystore\_id](#output\_vault\_seal\_keystore\_id) | ID of the PKCS #11 keystore for the Vault seal. |
 | <a name="output_vault_seal_pin_secret_crn"></a> [vault\_seal\_pin\_secret\_crn](#output\_vault\_seal\_pin\_secret\_crn) | CRN of the Secrets Manager secret holding the PIN of the Vault seal keystore user. |
 | <a name="output_vault_seal_pkcs11_endpoint"></a> [vault\_seal\_pkcs11\_endpoint](#output\_vault\_seal\_pkcs11\_endpoint) | Private PKCS #11 endpoint, as host and port, of the Key Protect Dedicated instance. |
 | <a name="output_vault_secret_group_id"></a> [vault\_secret\_group\_id](#output\_vault\_secret\_group\_id) | ID of the Secrets Manager secret group holding the Vault secrets. |
-| <a name="output_vault_tls_secret_crn"></a> [vault\_tls\_secret\_crn](#output\_vault\_tls\_secret\_crn) | CRN of Vault TLS Secrets Manager imported certificate secret. |
+| <a name="output_vault_tls_secret_crn"></a> [vault\_tls\_secret\_crn](#output\_vault\_tls\_secret\_crn) | CRN of Vault TLS Secrets Manager certificate secret. |
 | <a name="output_vpc_id"></a> [vpc\_id](#output\_vpc\_id) | VPC ID. |
 | <a name="output_vsi_image_id"></a> [vsi\_image\_id](#output\_vsi\_image\_id) | Image ID resolved for the selected `vsi_host_distribution`. |
 <!-- END_TF_DOCS -->

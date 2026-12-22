@@ -49,8 +49,16 @@ module "prereqs" {
   tfe_tls_cert_pem                     = var.tfe_tls_cert_pem
   tfe_tls_privkey_pem                  = var.tfe_tls_privkey_pem
   tfe_tls_ca_bundle_pem                = var.tfe_tls_ca_bundle_pem
+  tfe_tls_public_cert_common_name      = var.tfe_tls_public_cert_common_name
 
   # --- Cloud Logs --- #
   create_cloud_logs_instance = var.create_cloud_logs_instance
   cloud_logs_retention_days  = var.cloud_logs_retention_days
+
+  create_cis_domain                       = var.create_cis_domain
+  cis_domain_name                         = var.cis_domain_name
+  cis_instance_crn                        = var.cis_instance_crn
+  create_public_certificate_configuration = var.create_public_certificate_configuration
+  lets_encrypt_private_key                = var.lets_encrypt_private_key
+  lets_encrypt_environment                = var.lets_encrypt_environment
 }

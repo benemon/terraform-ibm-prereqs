@@ -5,13 +5,14 @@
 # Object Storage Instance
 #------------------------------------------------------------------------------
 locals {
-  cos_instance_crn = var.create_snapshot_bucket ? (var.create_cos_instance ? ibm_resource_instance.cos[0].id : var.cos_instance_id) : null
+  create_cos_instance = var.create_snapshot_bucket && var.cos_instance_id == null
+  cos_instance_crn    = var.create_snapshot_bucket ? (local.create_cos_instance ? ibm_resource_instance.cos[0].id : var.cos_instance_id) : null
   # The service instance GUID is the eighth segment of its CRN.
   cos_instance_guid = var.create_snapshot_bucket ? split(":", local.cos_instance_crn)[7] : null
 }
 
 resource "ibm_resource_instance" "cos" {
-  count = var.create_snapshot_bucket && var.create_cos_instance ? 1 : 0
+  count = local.create_cos_instance ? 1 : 0
 
   name              = "${var.friendly_name_prefix}-cos"
   service           = "cloud-object-storage"

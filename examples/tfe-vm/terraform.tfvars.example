@@ -33,3 +33,10 @@ tfe_tls_ca_bundle_pem                = "<tfe tls ca bundle pem contents>"
 # --- Cloud Logs --- #
 create_cloud_logs_instance = <true>
 cloud_logs_retention_days  = <30>
+
+# --- Public domain and certificates (optional) --- #
+# create_cis_domain                       = <true>
+# cis_domain_name                         = "<example.com>"
+# create_public_certificate_configuration = <true>
+# lets_encrypt_private_key                = "<Let's Encrypt account private key pem contents>"
+# tfe_tls_public_cert_common_name = "<tfe.example.com>" # in place of tfe_tls_cert_pem; set once the domain is active

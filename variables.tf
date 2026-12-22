@@ -166,21 +166,10 @@ variable "create_kms_key" {
   default     = false
 }
 
-variable "create_key_protect_instance" {
-  type        = bool
-  description = "Boolean to create a Key Protect instance for the root key. Only valid when `create_kms_key` is `true`. Ignored when `create_vault_seal_keystore` is `true`: the root key is then created in the Key Protect Dedicated instance."
-  default     = true
-}
-
 variable "key_protect_instance_guid" {
   type        = string
-  description = "GUID of existing Key Protect instance to create the root key in when `create_key_protect_instance` is `false`."
+  description = "GUID of existing Key Protect instance to create the root key in. When `null`, a Key Protect instance is created, unless `create_vault_seal_keystore` is `true`: the root key is then created in the Key Protect Dedicated instance. An existing instance must already be authorized for VPC block storage."
   default     = null
-
-  validation {
-    condition     = var.create_kms_key && !var.create_vault_seal_keystore ? var.create_key_protect_instance != (var.key_protect_instance_guid != null) : true
-    error_message = "Set `key_protect_instance_guid` when `create_key_protect_instance` is `false`, and leave it `null` when `create_key_protect_instance` is `true`."
-  }
 
   validation {
     condition     = var.create_vault_seal_keystore ? var.key_protect_instance_guid == null : true
@@ -232,21 +221,10 @@ variable "create_vault_seal_keystore" {
   default     = false
 }
 
-variable "create_key_protect_dedicated_instance" {
-  type        = bool
-  description = "Boolean to create a Key Protect Dedicated instance for the Vault seal keystore. Only valid when `create_vault_seal_keystore` is `true`."
-  default     = true
-}
-
 variable "key_protect_dedicated_instance_guid" {
   type        = string
-  description = "GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in when `create_key_protect_dedicated_instance` is `false`. `key_protect_dedicated_key_directory` must hold the key files written when that instance was created."
+  description = "GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in. When `null`, a Key Protect Dedicated instance is created. For an existing instance, `key_protect_dedicated_key_directory` must hold the key files written when that instance was created."
   default     = null
-
-  validation {
-    condition     = var.create_vault_seal_keystore ? var.create_key_protect_dedicated_instance != (var.key_protect_dedicated_instance_guid != null) : true
-    error_message = "Set `key_protect_dedicated_instance_guid` when `create_key_protect_dedicated_instance` is `false`, and leave it `null` when `create_key_protect_dedicated_instance` is `true`."
-  }
 }
 
 variable "key_protect_dedicated_crypto_units" {
@@ -286,21 +264,10 @@ variable "vault_seal_api_key_secret_name" {
 #------------------------------------------------------------------------------
 # Secrets Manager
 #------------------------------------------------------------------------------
-variable "create_secrets_manager_instance" {
-  type        = bool
-  description = "Boolean to create a Secrets Manager instance when any secret value is set."
-  default     = true
-}
-
 variable "secrets_manager_instance_guid" {
   type        = string
-  description = "GUID of existing Secrets Manager instance to create secrets in when `create_secrets_manager_instance` is `false`. Must be in `region`."
+  description = "GUID of existing Secrets Manager instance to create secrets in. Must be in `region`. When `null`, a Secrets Manager instance is created when any secret value is set."
   default     = null
-
-  validation {
-    condition     = !(var.create_secrets_manager_instance && var.secrets_manager_instance_guid != null)
-    error_message = "`secrets_manager_instance_guid` must be `null` when `create_secrets_manager_instance` is `true`."
-  }
 }
 
 variable "secrets_manager_plan" {
@@ -388,6 +355,17 @@ variable "tfe_tls_cert_pem" {
   sensitive   = true
 }
 
+variable "tfe_tls_public_cert_common_name" {
+  type        = string
+  description = "Fully qualified domain name to order a TFE TLS certificate for from a public certificate authority, in place of `tfe_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates."
+  default     = null
+
+  validation {
+    condition     = var.tfe_tls_public_cert_common_name != null ? nonsensitive(var.tfe_tls_cert_pem == null) : true
+    error_message = "Set either `tfe_tls_cert_pem` or `tfe_tls_public_cert_common_name`, not both."
+  }
+}
+
 variable "tfe_tls_privkey_pem" {
   type        = string
   description = "TFE TLS private key in PEM format, stored with the TFE TLS certificate."
@@ -442,6 +420,17 @@ variable "boundary_tls_cert_pem" {
   description = "Boundary TLS certificate in PEM format to create as Secrets Manager imported certificate."
   default     = null
   sensitive   = true
+}
+
+variable "boundary_tls_public_cert_common_name" {
+  type        = string
+  description = "Fully qualified domain name to order a Boundary TLS certificate for from a public certificate authority, in place of `boundary_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates."
+  default     = null
+
+  validation {
+    condition     = var.boundary_tls_public_cert_common_name != null ? nonsensitive(var.boundary_tls_cert_pem == null) : true
+    error_message = "Set either `boundary_tls_cert_pem` or `boundary_tls_public_cert_common_name`, not both."
+  }
 }
 
 variable "boundary_tls_privkey_pem" {
@@ -565,6 +554,17 @@ variable "vault_tls_cert_pem" {
   sensitive   = true
 }
 
+variable "vault_tls_public_cert_common_name" {
+  type        = string
+  description = "Fully qualified domain name to order a Vault TLS certificate for from a public certificate authority, in place of `vault_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates."
+  default     = null
+
+  validation {
+    condition     = var.vault_tls_public_cert_common_name != null ? nonsensitive(var.vault_tls_cert_pem == null) : true
+    error_message = "Set either `vault_tls_cert_pem` or `vault_tls_public_cert_common_name`, not both."
+  }
+}
+
 variable "vault_tls_privkey_pem" {
   type        = string
   description = "Vault TLS private key in PEM format, stored with the Vault TLS certificate."
@@ -614,25 +614,14 @@ variable "create_snapshot_bucket" {
   default     = false
 }
 
-variable "create_cos_instance" {
-  type        = bool
-  description = "Boolean to create an Object Storage instance for the snapshot bucket. Only valid when `create_snapshot_bucket` is `true`."
-  default     = true
-}
-
 variable "cos_instance_id" {
   type        = string
-  description = "CRN of existing Object Storage instance to create the snapshot bucket in when `create_cos_instance` is `false`. When `create_kms_key` is `true`, the instance must already be authorized to use the Key Protect instance."
+  description = "CRN of existing Object Storage instance to create the snapshot bucket in. When `null`, an Object Storage instance is created. When `create_kms_key` is `true`, an existing instance must already be authorized to use the Key Protect instance."
   default     = null
 
   validation {
     condition     = var.cos_instance_id == null ? true : startswith(var.cos_instance_id, "crn:") && length(split(":", var.cos_instance_id)) == 10
     error_message = "`cos_instance_id` must be the CRN of an Object Storage instance."
-  }
-
-  validation {
-    condition     = var.create_snapshot_bucket ? var.create_cos_instance != (var.cos_instance_id != null) : true
-    error_message = "Set `cos_instance_id` when `create_cos_instance` is `false`, and leave it `null` when `create_cos_instance` is `true`."
   }
 }
 
@@ -660,4 +649,82 @@ variable "cloud_logs_retention_days" {
     condition     = contains([7, 14, 30, 60, 90], var.cloud_logs_retention_days)
     error_message = "Supported values are `7`, `14`, `30`, `60`, `90`."
   }
+}
+
+#------------------------------------------------------------------------------
+# Cloud Internet Services and public certificates
+#------------------------------------------------------------------------------
+variable "create_cis_domain" {
+  type        = bool
+  description = "Boolean to create a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar or delegated from the parent domain."
+  default     = false
+}
+
+variable "cis_domain_name" {
+  type        = string
+  description = "Name of the Cloud Internet Services domain to create, a registered domain or a subdomain delegated to it. Required if `create_cis_domain` is `true`."
+  default     = null
+
+  validation {
+    condition     = var.create_cis_domain ? var.cis_domain_name != null : true
+    error_message = "Value must be set when `create_cis_domain` is `true`."
+  }
+}
+
+variable "cis_instance_crn" {
+  type        = string
+  description = "CRN of existing Cloud Internet Services instance, for the domain and for validating public certificates. When `null`, an instance is created when `create_cis_domain` is `true`. The name servers of a domain belong to its instance."
+  default     = null
+}
+
+variable "cis_plan" {
+  type        = string
+  description = "Plan of the Cloud Internet Services instance."
+  default     = "standard-next"
+}
+
+variable "create_public_certificate_configuration" {
+  type        = bool
+  description = "Boolean to configure the Secrets Manager instance to order public certificates from Let's Encrypt, validated through Cloud Internet Services. Configure each Secrets Manager instance once."
+  default     = false
+
+  validation {
+    condition     = var.create_public_certificate_configuration ? (var.create_cis_domain || var.cis_instance_crn != null) : true
+    error_message = "Either `create_cis_domain` must be `true` or `cis_instance_crn` must be set when `create_public_certificate_configuration` is `true`."
+  }
+}
+
+variable "lets_encrypt_private_key" {
+  type        = string
+  description = "Private key of a registered Let's Encrypt account, in PEM format. Required if `create_public_certificate_configuration` is `true`."
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition     = var.create_public_certificate_configuration ? nonsensitive(var.lets_encrypt_private_key != null) : true
+    error_message = "Value must be set when `create_public_certificate_configuration` is `true`."
+  }
+}
+
+variable "lets_encrypt_environment" {
+  type        = string
+  description = "Let's Encrypt environment the account in `lets_encrypt_private_key` is registered in. Certificates from `staging` are not trusted."
+  default     = "production"
+
+  validation {
+    condition     = contains(["production", "staging"], var.lets_encrypt_environment)
+    error_message = "Value must be `production` or `staging`."
+  }
+}
+
+variable "public_certificate_ca_configuration_name" {
+  type        = string
+  description = "Name of the Secrets Manager certificate authority configuration that public certificates are ordered with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance."
+  default     = "lets-encrypt"
+}
+
+variable "public_certificate_dns_configuration_name" {
+  type        = string
+  description = "Name of the Secrets Manager DNS provider configuration that public certificates are validated with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance."
+  default     = "cloud-internet-services"
 }

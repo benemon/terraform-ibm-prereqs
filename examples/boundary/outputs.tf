@@ -65,3 +65,18 @@ output "boundary_tls_secret_crn" {
   description = "CRN of Boundary TLS Secrets Manager imported certificate secret."
   value       = module.prereqs.boundary_tls_secret_crn
 }
+
+output "cis_instance_crn" {
+  description = "CRN of the Cloud Internet Services instance."
+  value       = module.prereqs.cis_instance_crn
+}
+
+output "cis_domain_id" {
+  description = "ID of the Cloud Internet Services domain."
+  value       = module.prereqs.cis_domain_id
+}
+
+output "cis_name_servers" {
+  description = "Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain."
+  value       = module.prereqs.cis_name_servers
+}

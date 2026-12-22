@@ -42,10 +42,11 @@ module "prereqs" {
   kms_key_rotation_interval_month = var.kms_key_rotation_interval_month
 
   # --- Secrets Manager Prereq Secrets --- #
-  vault_license_secret_value = var.vault_license_secret_value
-  vault_tls_cert_pem         = var.vault_tls_cert_pem
-  vault_tls_privkey_pem      = var.vault_tls_privkey_pem
-  vault_tls_ca_bundle_pem    = var.vault_tls_ca_bundle_pem
+  vault_license_secret_value        = var.vault_license_secret_value
+  vault_tls_cert_pem                = var.vault_tls_cert_pem
+  vault_tls_privkey_pem             = var.vault_tls_privkey_pem
+  vault_tls_ca_bundle_pem           = var.vault_tls_ca_bundle_pem
+  vault_tls_public_cert_common_name = var.vault_tls_public_cert_common_name
 
   # --- Key Protect Dedicated (Vault seal) --- #
   create_vault_seal_keystore          = var.create_vault_seal_keystore
@@ -53,4 +54,11 @@ module "prereqs" {
 
   # --- Object Storage --- #
   create_snapshot_bucket = var.create_snapshot_bucket
+
+  create_cis_domain                       = var.create_cis_domain
+  cis_domain_name                         = var.cis_domain_name
+  cis_instance_crn                        = var.cis_instance_crn
+  create_public_certificate_configuration = var.create_public_certificate_configuration
+  lets_encrypt_private_key                = var.lets_encrypt_private_key
+  lets_encrypt_environment                = var.lets_encrypt_environment
 }

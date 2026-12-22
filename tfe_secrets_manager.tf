@@ -12,12 +12,6 @@ resource "ibm_sm_secret_group" "tfe" {
   name        = "${var.friendly_name_prefix}-tfe"
   description = "TFE secrets."
 
-  lifecycle {
-    precondition {
-      condition     = var.create_secrets_manager_instance || var.secrets_manager_instance_guid != null
-      error_message = "TFE secret values are set, so either `create_secrets_manager_instance` must be `true` or `secrets_manager_instance_guid` must be set."
-    }
-  }
 }
 
 #------------------------------------------------------------------------------
@@ -90,4 +84,35 @@ resource "ibm_sm_imported_certificate" "tfe_tls" {
   certificate     = var.tfe_tls_cert_pem
   private_key     = var.tfe_tls_privkey_pem # HashiCorpIgnore
   intermediate    = var.tfe_tls_ca_bundle_pem
+}
+
+resource "ibm_sm_public_certificate" "tfe_tls" {
+  count = var.tfe_tls_public_cert_common_name != null ? 1 : 0
+
+  instance_id     = local.secrets_manager_instance_guid
+  region          = var.region
+  secret_group_id = ibm_sm_secret_group.tfe[0].secret_group_id
+  name            = "${var.friendly_name_prefix}-${var.tfe_tls_secret_name}"
+  description     = "TFE TLS certificate, private key and chain from a public certificate authority."
+  common_name     = var.tfe_tls_public_cert_common_name
+  ca              = var.public_certificate_ca_configuration_name
+  dns             = var.public_certificate_dns_configuration_name
+  key_algorithm   = "ECDSA384"
+
+  rotation {
+    auto_rotate = true
+    rotate_keys = false
+  }
+
+  lifecycle {
+    precondition {
+      condition     = var.create_cis_domain ? ibm_cis_domain.this[0].status == "active" : true
+      error_message = "The Cloud Internet Services domain is not active. Set its name servers, in the `cis_name_servers` output, at the registrar or the parent domain, then apply again."
+    }
+  }
+
+  depends_on = [
+    ibm_sm_public_certificate_configuration_ca_lets_encrypt.this,
+    ibm_sm_public_certificate_configuration_dns_cis.this,
+  ]
 }

@@ -135,8 +135,8 @@ output "tfe_redis_password_secret_crn" {
 }
 
 output "tfe_tls_secret_crn" {
-  description = "CRN of TFE TLS Secrets Manager imported certificate secret."
-  value       = try(ibm_sm_imported_certificate.tfe_tls[0].crn, null)
+  description = "CRN of TFE TLS Secrets Manager certificate secret."
+  value       = try(ibm_sm_public_certificate.tfe_tls[0].crn, ibm_sm_imported_certificate.tfe_tls[0].crn, null)
 }
 
 #------------------------------------------------------------------------------
@@ -148,8 +148,8 @@ output "vault_license_secret_crn" {
 }
 
 output "vault_tls_secret_crn" {
-  description = "CRN of Vault TLS Secrets Manager imported certificate secret."
-  value       = try(ibm_sm_imported_certificate.vault_tls[0].crn, null)
+  description = "CRN of Vault TLS Secrets Manager certificate secret."
+  value       = try(ibm_sm_public_certificate.vault_tls[0].crn, ibm_sm_imported_certificate.vault_tls[0].crn, null)
 }
 
 output "vault_secret_group_id" {
@@ -171,8 +171,8 @@ output "boundary_database_password_secret_crn" {
 }
 
 output "boundary_tls_secret_crn" {
-  description = "CRN of Boundary TLS Secrets Manager imported certificate secret."
-  value       = try(ibm_sm_imported_certificate.boundary_tls[0].crn, null)
+  description = "CRN of Boundary TLS Secrets Manager certificate secret."
+  value       = try(ibm_sm_public_certificate.boundary_tls[0].crn, ibm_sm_imported_certificate.boundary_tls[0].crn, null)
 }
 
 #------------------------------------------------------------------------------
@@ -235,4 +235,22 @@ output "cloud_logs_instance_guid" {
 output "cloud_logs_instance_crn" {
   description = "CRN of the Cloud Logs instance."
   value       = try(ibm_resource_instance.cloud_logs[0].id, null)
+}
+
+#------------------------------------------------------------------------------
+# Cloud Internet Services
+#------------------------------------------------------------------------------
+output "cis_instance_crn" {
+  description = "CRN of the Cloud Internet Services instance."
+  value       = local.cis_instance_crn
+}
+
+output "cis_domain_id" {
+  description = "ID of the Cloud Internet Services domain."
+  value       = try(ibm_cis_domain.this[0].domain_id, null)
+}
+
+output "cis_name_servers" {
+  description = "Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain."
+  value       = try(ibm_cis_domain.this[0].name_servers, null)
 }

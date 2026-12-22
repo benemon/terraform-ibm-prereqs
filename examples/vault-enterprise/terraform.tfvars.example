@@ -33,3 +33,10 @@ key_protect_dedicated_key_directory = "</path/to/persistent/directory>"
 
 # --- Object Storage --- #
 create_snapshot_bucket         = <true>
+
+# --- Public domain and certificates (optional) --- #
+# create_cis_domain                       = <true>
+# cis_domain_name                         = "<example.com>"
+# create_public_certificate_configuration = <true>
+# lets_encrypt_private_key                = "<Let's Encrypt account private key pem contents>"
+# vault_tls_public_cert_common_name = "<vault.example.com>" # in place of vault_tls_cert_pem; set once the domain is active

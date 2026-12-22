@@ -12,12 +12,6 @@ resource "ibm_sm_secret_group" "consul" {
   name        = "${var.friendly_name_prefix}-consul"
   description = "Consul secrets."
 
-  lifecycle {
-    precondition {
-      condition     = var.create_secrets_manager_instance || var.secrets_manager_instance_guid != null
-      error_message = "Consul secret values are set, so either `create_secrets_manager_instance` must be `true` or `secrets_manager_instance_guid` must be set."
-    }
-  }
 }
 
 #------------------------------------------------------------------------------

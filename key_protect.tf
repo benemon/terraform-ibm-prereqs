@@ -7,17 +7,17 @@
 locals {
   kms_key_crn = var.create_kms_key ? ibm_kms_key.this[0].crn : null
 
-  create_key_protect_instance = var.create_kms_key && var.create_key_protect_instance && !var.create_vault_seal_keystore
+  create_key_protect_instance = var.create_kms_key && var.key_protect_instance_guid == null && !var.create_vault_seal_keystore
 
   # A Key Protect Dedicated instance, when there is one, also holds the root key, so that no second instance is paid for.
   key_protect_instance_guid = var.create_kms_key ? (
     var.create_vault_seal_keystore ? local.key_protect_dedicated_instance_guid : (
-      var.create_key_protect_instance ? ibm_resource_instance.key_protect[0].guid : var.key_protect_instance_guid
+      local.create_key_protect_instance ? ibm_resource_instance.key_protect[0].guid : var.key_protect_instance_guid
     )
   ) : null
 
-  # An authorization that names only the Key Protect instance can exist once, so the deployment that creates
-  # the instance owns it.
+  # An authorization that names only the Key Protect instance can exist once, so it is created with the
+  # instance and an existing instance must already have it.
   key_protect_instance_created = local.create_key_protect_instance || (var.create_kms_key && local.create_key_protect_dedicated_instance)
 }
 
@@ -81,7 +81,7 @@ resource "ibm_iam_authorization_policy" "block_storage_kms" {
 }
 
 resource "ibm_iam_authorization_policy" "cos_kms" {
-  count = var.create_kms_key && var.create_snapshot_bucket && var.create_cos_instance ? 1 : 0
+  count = var.create_kms_key && local.create_cos_instance ? 1 : 0
 
   source_service_name         = "cloud-object-storage"
   source_resource_instance_id = ibm_resource_instance.cos[0].guid
