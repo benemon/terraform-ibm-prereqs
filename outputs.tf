@@ -224,11 +224,6 @@ output "snapshot_bucket_crn" {
   value       = try(ibm_cos_bucket.snapshot[0].crn, null)
 }
 
-output "vault_snapshot_hmac_key_secret_crn" {
-  description = "CRN of the Secrets Manager secret holding the HMAC credentials for Vault automated snapshots."
-  value       = try(ibm_sm_arbitrary_secret.vault_snapshot_hmac_key[0].crn, null)
-}
-
 #------------------------------------------------------------------------------
 # Cloud Logs
 #------------------------------------------------------------------------------
