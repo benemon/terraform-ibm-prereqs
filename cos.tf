@@ -32,7 +32,7 @@ resource "ibm_cos_bucket" "snapshot" {
   resource_instance_id = local.cos_instance_crn
   region_location      = var.region
   storage_class        = "standard"
-  kms_key_crn          = var.create_kms_key ? ibm_kms_key.this[0].crn : null
+  kms_key_crn          = local.kms_key_crn
   force_delete         = false
 
   depends_on = [ibm_iam_authorization_policy.cos_kms]

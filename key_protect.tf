@@ -5,6 +5,8 @@
 # Key Protect Instance
 #------------------------------------------------------------------------------
 locals {
+  kms_key_crn = var.create_kms_key ? ibm_kms_key.this[0].crn : null
+
   create_key_protect_instance = var.create_kms_key && var.create_key_protect_instance && !var.create_vault_seal_keystore
 
   # A Key Protect Dedicated instance, when there is one, also holds the root key, so that no second instance is paid for.

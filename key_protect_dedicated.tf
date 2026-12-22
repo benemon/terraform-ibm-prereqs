@@ -74,7 +74,7 @@ data "ibm_resource_instance" "key_protect_dedicated" {
 # Vault Seal Keystore
 #------------------------------------------------------------------------------
 resource "random_password" "vault_seal_keystore" {
-  for_each = var.create_vault_seal_keystore ? toset(["so", "user"]) : []
+  for_each = var.create_vault_seal_keystore ? toset(["so", "so_temporary", "user", "user_temporary"]) : []
 
   length  = 32
   special = false

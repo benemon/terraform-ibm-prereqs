@@ -67,7 +67,7 @@ output "key_protect_instance_guid" {
 
 output "kms_key_crn" {
   description = "CRN of the Key Protect root key."
-  value       = try(ibm_kms_key.this[0].crn, null)
+  value       = local.kms_key_crn
 }
 
 output "kms_key_id" {

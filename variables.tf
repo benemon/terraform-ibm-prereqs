@@ -100,7 +100,7 @@ variable "vsi_host_distribution" {
 variable "bastion_profile" {
   type        = string
   description = "Instance profile for the bastion instance."
-  default     = "bx2-2x8"
+  default     = "nxf-2x1"
 }
 
 variable "bastion_subnet_id" {
@@ -240,7 +240,7 @@ variable "create_key_protect_dedicated_instance" {
 
 variable "key_protect_dedicated_instance_guid" {
   type        = string
-  description = "GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in when `create_key_protect_dedicated_instance` is `false`. `key_protect_dedicated_key_directory` must hold the key files written when that instance was created. An instance holds up to five keystores."
+  description = "GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in when `create_key_protect_dedicated_instance` is `false`. `key_protect_dedicated_key_directory` must hold the key files written when that instance was created."
   default     = null
 
   validation {

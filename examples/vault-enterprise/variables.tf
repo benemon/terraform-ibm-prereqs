@@ -156,13 +156,13 @@ variable "vault_tls_ca_bundle_pem" {
 #------------------------------------------------------------------------------
 variable "create_vault_seal_keystore" {
   type        = bool
-  description = "Boolean to create a Key Protect Dedicated instance with a PKCS #11 keystore for the Vault seal. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs."
+  description = "Boolean to create a PKCS #11 keystore for the Vault seal on a Key Protect Dedicated instance. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs."
   default     = false
 }
 
 variable "key_protect_dedicated_key_directory" {
   type        = string
-  description = "Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written. Losing these files loses control of the crypto units."
+  description = "Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written, or were written when an existing instance was created. Losing these files loses control of the crypto units."
   default     = null
 
   validation {

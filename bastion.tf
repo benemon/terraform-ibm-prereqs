@@ -39,7 +39,7 @@ resource "ibm_is_instance" "bastion" {
   }
 
   boot_volume {
-    encryption = var.create_kms_key ? ibm_kms_key.this[0].crn : null
+    encryption = local.kms_key_crn
   }
 
   tags = var.common_tags

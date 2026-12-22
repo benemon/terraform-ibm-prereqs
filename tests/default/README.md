@@ -1,6 +1,6 @@
 # CI Test - Default
 
-Applies the whole module surface in a real IBM Cloud account. Set the variables in `terraform.tfvars`.
+Applies the module in a real IBM Cloud account with the network, bastion, encryption key, TFE secrets, Nomad TLS, snapshot bucket and log destination on, and the Vault seal keystore when `create_vault_seal_keystore` is `true`. Set the variables in `terraform.tfvars`.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

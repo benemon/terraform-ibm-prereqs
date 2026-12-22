@@ -4,8 +4,7 @@
 #------------------------------------------------------------------------------
 # Private Instance
 #------------------------------------------------------------------------------
-# An instance with no floating IP, reached through the bastion, to show that the subnets have outbound
-# internet access through the public gateways and reach Object Storage on its direct endpoint.
+# An instance with no floating IP, reachable only through the bastion.
 resource "ibm_is_security_group" "private" {
   name           = "ci-${local.suffix}-sg-private"
   vpc            = module.prereqs.vpc_id
@@ -40,9 +39,4 @@ resource "ibm_is_instance" "private" {
     subnet          = module.prereqs.subnet_ids[1]
     security_groups = [ibm_is_security_group.private.id]
   }
-}
-
-output "private_instance_ip" {
-  description = "Private IP of the instance with no floating IP."
-  value       = ibm_is_instance.private.primary_network_interface[0].primary_ip[0].address
 }

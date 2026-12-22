@@ -4,7 +4,7 @@
 
 # Creates one PKCS #11 keystore with its SO and normal user on an initialised Key Protect Dedicated instance.
 # Environment: KP_INSTANCE_ID, KP_TARGET_ADDR, KEY_DIR (holding the admin key and auth file), KEYSTORE_NAME,
-# KEYSTORE_LABEL. Standard input: JSON object with keys so and user.
+# KEYSTORE_LABEL. Standard input: JSON object with keys so, so_temporary, user and user_temporary.
 # Each step is skipped when the platform already reports it done, so the script can be run again.
 source "$(dirname "$0")/kpd-common.sh"
 
@@ -34,19 +34,18 @@ change_password() {
   grep -q 'HMAC password updated successfully' <<<"$out" || { echo "password change failed for $user" >&2; exit 1; }
 }
 
+# The platform does not report whether a user's first password has been changed, so a marker file records it.
 add_user() {
-  local type=$1 prefix=$2 final=$3 marker="$KEY_DIR/.$ks.$1.done" temp="$KEY_DIR/.$ks.$1.temp"
+  local type=$1 prefix=$2 temporary=$3 final=$4 marker="$KEY_DIR/.$ks.$1.done"
   [ -f "$marker" ] && [ -n "$(user_name "^$prefix")" ] && return 0
   if [ -z "$(user_name "^$prefix")" ]; then
-    (LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24 || true) >"$temp"
-    kp crypto-unit user add --type "$type" --keystore-id "$ks" --credential "$(cat "$temp")" --auth "@$auth" >/dev/null
+    kp crypto-unit user add --type "$type" --keystore-id "$ks" --credential "$temporary" --auth "@$auth" >/dev/null
   fi
-  change_password "$(user_name "^$prefix")" "$(cat "$temp")" "$final"
-  rm -f "$temp"
+  change_password "$(user_name "^$prefix")" "$temporary" "$final"
   : >"$marker"
 }
 
-add_user keystoreSO SO_ "$(pw so)"
-add_user keystoreUser USR_ "$(pw user)"
+add_user keystoreSO SO_ "$(pw so_temporary)" "$(pw so)"
+add_user keystoreUser USR_ "$(pw user_temporary)" "$(pw user)"
 
 echo "keystore ready: id=$ks so=$(user_name '^SO_') user=$(user_name '^USR_')"

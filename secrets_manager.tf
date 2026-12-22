@@ -51,7 +51,7 @@ resource "ibm_resource_instance" "secrets_manager" {
   location          = var.region
   resource_group_id = var.resource_group_id
   service_endpoints = var.secrets_manager_service_endpoints
-  parameters        = var.create_kms_key ? { kms_key = ibm_kms_key.this[0].crn } : null
+  parameters        = var.create_kms_key ? { kms_key = local.kms_key_crn } : null
 
   tags = var.common_tags
 

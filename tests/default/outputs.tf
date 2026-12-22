@@ -156,3 +156,8 @@ output "ssh_private_key_pem" {
   value       = tls_private_key.ssh.private_key_openssh
   sensitive   = true
 }
+
+output "private_instance_ip" {
+  description = "Private IP of the instance with no floating IP."
+  value       = ibm_is_instance.private.primary_network_interface[0].primary_ip[0].address
+}
