@@ -136,6 +136,20 @@ A VPC has one public gateway a zone. The module either creates the gateway of ev
 
 With subnets of your own, leave `subnet_cidrs` empty and pass your subnet IDs to the product modules.
 
+### Inputs for the product modules
+
+Set `tfvars_output_directory` to an existing directory and the module writes one file there for each product it holds secrets for:
+
+| File | For |
+|------|-----|
+| `vault.auto.tfvars` | `terraform-ibm-vault-enterprise-hvd` |
+| `boundary-controller.auto.tfvars` | `terraform-ibm-boundary-enterprise-controller-hvd` |
+| `boundary-worker.auto.tfvars` | `terraform-ibm-boundary-enterprise-worker-hvd` |
+
+Each file sets the inputs of that module that this module creates, under the module's own input names: the VPC and subnets, secret references, key and log instances, the SSH key and the bastion's security group. Copy it beside the product's configuration, where Terraform loads it without being told to, and set the remaining inputs in `terraform.tfvars`. The files hold identifiers, never a secret's value.
+
+The subnet inputs are written when there are two subnets a zone: the first of each zone for the nodes and the second for the load balancers. The Boundary worker's remaining inputs come from the controller module's outputs.
+
 ### Secrets
 
 Each secret's CRN is an output. A CRN carries the region, the Secrets Manager instance and the secret ID, so a product module needs one reference per secret.
@@ -268,6 +282,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_secret_group.nomad](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.tfe](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.vault](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
+| [local_file.product_tfvars](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_file.tls_ca_bundle](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_file.tls_cert](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_file.tls_fullchain](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
@@ -373,6 +388,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_tfe_tls_privkey_pem"></a> [tfe\_tls\_privkey\_pem](#input\_tfe\_tls\_privkey\_pem) | TFE TLS private key in PEM format, stored with the TFE TLS certificate. | `string` | `null` | no |
 | <a name="input_tfe_tls_public_cert_common_name"></a> [tfe\_tls\_public\_cert\_common\_name](#input\_tfe\_tls\_public\_cert\_common\_name) | Fully qualified domain name to order a TFE TLS certificate for from a public certificate authority, in place of `tfe_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates. | `string` | `null` | no |
 | <a name="input_tfe_tls_secret_name"></a> [tfe\_tls\_secret\_name](#input\_tfe\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for TFE TLS. | `string` | `"tfe-tls"` | no |
+| <a name="input_tfvars_output_directory"></a> [tfvars\_output\_directory](#input\_tfvars\_output\_directory) | Path of an existing directory to write one `<product>.auto.tfvars` file a product into, holding the inputs of that product's module that this module creates. When `null`, no file is written. | `string` | `null` | no |
 | <a name="input_vault_license_secret_name"></a> [vault\_license\_secret\_name](#input\_vault\_license\_secret\_name) | Name of Secrets Manager secret for Vault license. | `string` | `"vault-license"` | no |
 | <a name="input_vault_license_secret_value"></a> [vault\_license\_secret\_value](#input\_vault\_license\_secret\_value) | Raw contents of the Vault license file to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_vault_seal_api_key_secret_name"></a> [vault\_seal\_api\_key\_secret\_name](#input\_vault\_seal\_api\_key\_secret\_name) | Name of Secrets Manager secret for the API key of the Vault seal service ID. | `string` | `"vault-seal-api-key"` | no |

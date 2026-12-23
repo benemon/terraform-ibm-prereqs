@@ -30,6 +30,12 @@ variable "resource_group_id" {
   description = "ID of the resource group to create resources in."
 }
 
+variable "tfvars_output_directory" {
+  type        = string
+  description = "Path of an existing directory to write one `<product>.auto.tfvars` file a product into, holding the inputs of that product's module that this module creates. When `null`, no file is written."
+  default     = null
+}
+
 #------------------------------------------------------------------------------
 # Networking
 #------------------------------------------------------------------------------
