@@ -42,6 +42,21 @@ resource "ibm_is_instance" "bastion" {
     encryption = local.kms_key_crn
   }
 
+  # Password logins are refused whatever the image's own setting. The first value sshd reads wins, so the
+  # file sorts before the image's and cloud-init's drop-ins.
+  user_data = <<-EOF
+    #!/bin/bash
+    set -euo pipefail
+    cat > /etc/ssh/sshd_config.d/00-key-only.conf <<CONF
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    PermitRootLogin prohibit-password
+    CONF
+    chmod 0600 /etc/ssh/sshd_config.d/00-key-only.conf
+    sshd -t
+    systemctl reload-or-restart ssh 2>/dev/null || systemctl reload-or-restart sshd
+  EOF
+
   tags = var.common_tags
 
   lifecycle {

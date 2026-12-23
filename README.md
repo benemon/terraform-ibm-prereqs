@@ -9,7 +9,7 @@ Every feature is off by default. Set the `create_*` inputs and secret values for
 | Feature | Inputs | Resources |
 |---------|--------|-----------|
 | Network | `create_vpc` | VPC, one address prefix per zone, subnets, one public gateway per zone |
-| Bastion | `create_bastion` | Virtual server instance with a floating IP and a security group allowing SSH |
+| Bastion | `create_bastion` | Virtual server instance with a floating IP and a security group allowing SSH from `bastion_cidr_allow_ingress_ssh`; password logins are refused |
 | SSH key | `create_ssh_key` | VPC SSH key |
 | Encryption key | `create_kms_key` | Key Protect instance, root key, alias, rotation policy and service authorizations |
 | Secrets | any `*_secret_value` or `*_tls_cert_pem` | Secrets Manager instance, one secret group per product, arbitrary secrets and one imported certificate per product |
