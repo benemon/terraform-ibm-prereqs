@@ -62,6 +62,7 @@ locals {
       key_protect_instance_guid              = local.key_protect_instance_guid
       vm_ssh_key_ids                         = local.tfvars_ssh_key_ids
       vm_volume_encryption_key_crn           = local.kms_key_crn
+      database_kms_key_crn                   = local.kms_key_crn
       cloud_logs_instance_crn                = local.tfvars_cloud_logs_crn
       cos_instance_crn                       = local.cos_instance_crn
       cis_instance_crn                       = local.cis_instance_crn

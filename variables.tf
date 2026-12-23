@@ -224,6 +224,12 @@ variable "kms_authorize_block_storage" {
   default     = true
 }
 
+variable "kms_authorize_databases" {
+  type        = bool
+  description = "Boolean to authorize Databases for PostgreSQL deployments in the resource group to use the Key Protect instance this module creates, so that a product's database and its backups can be encrypted with the root key. An existing instance must already be authorized."
+  default     = true
+}
+
 #------------------------------------------------------------------------------
 # Key Protect Dedicated (Vault seal)
 #------------------------------------------------------------------------------

@@ -80,6 +80,18 @@ resource "ibm_iam_authorization_policy" "block_storage_kms" {
   description                 = "Allow VPC block storage to use the ${var.friendly_name_prefix} Key Protect instance."
 }
 
+# AuthorizationDelegator lets the database service pass the key on to the backup service.
+resource "ibm_iam_authorization_policy" "databases_kms" {
+  count = local.key_protect_instance_created && var.kms_authorize_databases ? 1 : 0
+
+  source_service_name         = "databases-for-postgresql"
+  source_resource_group_id    = var.resource_group_id
+  target_service_name         = "kms"
+  target_resource_instance_id = local.key_protect_instance_guid
+  roles                       = ["Reader", "Authorization Delegator"]
+  description                 = "Allow Databases for PostgreSQL deployments in the resource group to use the ${var.friendly_name_prefix} Key Protect instance."
+}
+
 resource "ibm_iam_authorization_policy" "cos_kms" {
   count = var.create_kms_key && local.create_cos_instance ? 1 : 0
 
