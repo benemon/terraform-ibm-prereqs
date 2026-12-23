@@ -23,7 +23,7 @@ kms_key_rotation_interval_month = <3>
 
 # --- Secrets Manager Prereq Secrets --- #
 boundary_license_secret_value           = "<iamafakeboundarylicense>"
-boundary_database_password_secret_value = "<iamafakeboundarydatabasepassword>"
+# boundary_database_password_secret_value = "<IamAFakeBoundaryDatabasePassword1>" # generated when not set
 boundary_tls_cert_pem                   = "<boundary tls cert pem contents>"
 boundary_tls_privkey_pem                = "<boundary tls privkey pem contents>"
 boundary_tls_ca_bundle_pem              = "<boundary tls ca bundle pem contents>"

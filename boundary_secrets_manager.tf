@@ -29,17 +29,48 @@ resource "ibm_sm_arbitrary_secret" "boundary_license" {
 }
 
 #------------------------------------------------------------------------------
-# Database Password
+# Database Passwords
 #------------------------------------------------------------------------------
+locals {
+  # Databases for PostgreSQL checks a password when the database is planned, so the Boundary controller module
+  # cannot generate one in the apply that creates its database. They are generated here.
+  boundary_database_passwords_generated = local.boundary_secrets_exist ? setsubtract(
+    ["admin", "user"], nonsensitive(var.boundary_database_password_secret_value != null) ? ["admin"] : []
+  ) : []
+}
+
+# The service's rules for a password: 15 to 32 characters, not beginning with a special character, with an
+# upper case letter, a lower case letter and a number.
+resource "random_password" "boundary_database" {
+  for_each = local.boundary_database_passwords_generated
+
+  length      = 32
+  special     = false
+  min_upper   = 2
+  min_lower   = 2
+  min_numeric = 2
+}
+
 resource "ibm_sm_arbitrary_secret" "boundary_database_password" {
-  count = nonsensitive(var.boundary_database_password_secret_value != null) ? 1 : 0
+  count = local.boundary_secrets_exist ? 1 : 0
 
   instance_id     = local.secrets_manager_instance_guid
   region          = var.region
   secret_group_id = ibm_sm_secret_group.boundary[0].secret_group_id
   name            = "${var.friendly_name_prefix}-${var.boundary_database_password_secret_name}"
   description     = "String value of Boundary database password."
-  payload         = var.boundary_database_password_secret_value
+  payload         = contains(local.boundary_database_passwords_generated, "admin") ? random_password.boundary_database["admin"].result : var.boundary_database_password_secret_value
+}
+
+resource "ibm_sm_arbitrary_secret" "boundary_database_user_password" {
+  count = local.boundary_secrets_exist ? 1 : 0
+
+  instance_id     = local.secrets_manager_instance_guid
+  region          = var.region
+  secret_group_id = ibm_sm_secret_group.boundary[0].secret_group_id
+  name            = "${var.friendly_name_prefix}-${var.boundary_database_user_password_secret_name}"
+  description     = "Password of the database user the Boundary controllers connect as."
+  payload         = random_password.boundary_database["user"].result
 }
 
 #------------------------------------------------------------------------------

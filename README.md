@@ -241,6 +241,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_resource_instance.key_protect_dedicated](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
 | [ibm_resource_instance.secrets_manager](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
 | [ibm_sm_arbitrary_secret.boundary_database_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
+| [ibm_sm_arbitrary_secret.boundary_database_user_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.boundary_license](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.consul_license](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.nomad_gossip_encryption_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
@@ -271,6 +272,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [local_file.tls_cert](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_file.tls_fullchain](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_sensitive_file.tls_privkey](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/sensitive_file) | resource |
+| [random_password.boundary_database](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [random_password.key_protect_dedicated](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [random_password.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [terraform_data.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
@@ -297,8 +299,9 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_bastion_profile"></a> [bastion\_profile](#input\_bastion\_profile) | Instance profile for the bastion instance. | `string` | `"nxf-2x1"` | no |
 | <a name="input_bastion_ssh_key_ids"></a> [bastion\_ssh\_key\_ids](#input\_bastion\_ssh\_key\_ids) | List of existing VPC SSH key IDs for the bastion instance. Defaults to the SSH key this module creates. | `list(string)` | `null` | no |
 | <a name="input_bastion_subnet_id"></a> [bastion\_subnet\_id](#input\_bastion\_subnet\_id) | ID of subnet to create the bastion instance in. Defaults to the first subnet this module creates. | `string` | `null` | no |
-| <a name="input_boundary_database_password_secret_name"></a> [boundary\_database\_password\_secret\_name](#input\_boundary\_database\_password\_secret\_name) | Name of Secrets Manager secret for Boundary database password. | `string` | `"boundary-database-password"` | no |
-| <a name="input_boundary_database_password_secret_value"></a> [boundary\_database\_password\_secret\_value](#input\_boundary\_database\_password\_secret\_value) | Value of Boundary database password to create as Secrets Manager secret. | `string` | `null` | no |
+| <a name="input_boundary_database_password_secret_name"></a> [boundary\_database\_password\_secret\_name](#input\_boundary\_database\_password\_secret\_name) | Name of Secrets Manager secret for Boundary database admin password. | `string` | `"boundary-database-password"` | no |
+| <a name="input_boundary_database_password_secret_value"></a> [boundary\_database\_password\_secret\_value](#input\_boundary\_database\_password\_secret\_value) | Value of Boundary database admin password to create as Secrets Manager secret. When `null`, a password is generated with the other Boundary secrets. | `string` | `null` | no |
+| <a name="input_boundary_database_user_password_secret_name"></a> [boundary\_database\_user\_password\_secret\_name](#input\_boundary\_database\_user\_password\_secret\_name) | Name of Secrets Manager secret for the generated password of the database user the Boundary controllers connect as. | `string` | `"boundary-database-user-password"` | no |
 | <a name="input_boundary_license_secret_name"></a> [boundary\_license\_secret\_name](#input\_boundary\_license\_secret\_name) | Name of Secrets Manager secret for Boundary license. | `string` | `"boundary-license"` | no |
 | <a name="input_boundary_license_secret_value"></a> [boundary\_license\_secret\_value](#input\_boundary\_license\_secret\_value) | Raw contents of the Boundary license file to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_boundary_tls_ca_bundle_pem"></a> [boundary\_tls\_ca\_bundle\_pem](#input\_boundary\_tls\_ca\_bundle\_pem) | Boundary TLS CA bundle in PEM format, stored with the Boundary TLS certificate. | `string` | `null` | no |
@@ -391,7 +394,8 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_bastion_private_ip"></a> [bastion\_private\_ip](#output\_bastion\_private\_ip) | Private IP of bastion instance. |
 | <a name="output_bastion_public_ip"></a> [bastion\_public\_ip](#output\_bastion\_public\_ip) | Floating IP of bastion instance. |
 | <a name="output_bastion_security_group_id"></a> [bastion\_security\_group\_id](#output\_bastion\_security\_group\_id) | Security group ID of bastion instance. |
-| <a name="output_boundary_database_password_secret_crn"></a> [boundary\_database\_password\_secret\_crn](#output\_boundary\_database\_password\_secret\_crn) | CRN of Boundary database password Secrets Manager secret. |
+| <a name="output_boundary_database_password_secret_crn"></a> [boundary\_database\_password\_secret\_crn](#output\_boundary\_database\_password\_secret\_crn) | CRN of Boundary database admin password Secrets Manager secret. |
+| <a name="output_boundary_database_user_password_secret_crn"></a> [boundary\_database\_user\_password\_secret\_crn](#output\_boundary\_database\_user\_password\_secret\_crn) | CRN of the Secrets Manager secret that holds the password of the database user the Boundary controllers connect as. |
 | <a name="output_boundary_license_secret_crn"></a> [boundary\_license\_secret\_crn](#output\_boundary\_license\_secret\_crn) | CRN of Boundary license Secrets Manager secret. |
 | <a name="output_boundary_secret_group_id"></a> [boundary\_secret\_group\_id](#output\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access. |
 | <a name="output_boundary_tls_secret_crn"></a> [boundary\_tls\_secret\_crn](#output\_boundary\_tls\_secret\_crn) | CRN of Boundary TLS Secrets Manager certificate secret. |

@@ -263,7 +263,7 @@ variable "boundary_license_secret_value" {
 
 variable "boundary_database_password_secret_value" {
   type        = string
-  description = "Value of Boundary database password to create as Secrets Manager secret."
+  description = "Value of Boundary database admin password to create as Secrets Manager secret. When `null`, a password is generated with the other Boundary secrets."
   default     = null
   sensitive   = true
 }

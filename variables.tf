@@ -404,15 +404,31 @@ variable "boundary_license_secret_value" {
 
 variable "boundary_database_password_secret_name" {
   type        = string
-  description = "Name of Secrets Manager secret for Boundary database password."
+  description = "Name of Secrets Manager secret for Boundary database admin password."
   default     = "boundary-database-password"
 }
 
 variable "boundary_database_password_secret_value" {
   type        = string
-  description = "Value of Boundary database password to create as Secrets Manager secret."
+  description = "Value of Boundary database admin password to create as Secrets Manager secret. When `null`, a password is generated with the other Boundary secrets."
   default     = null
   sensitive   = true
+
+  validation {
+    condition = var.boundary_database_password_secret_value == null ? true : (
+      can(regex("^[A-Za-z0-9][A-Za-z0-9_-]{14,31}$", var.boundary_database_password_secret_value)) &&
+      can(regex("[0-9]", var.boundary_database_password_secret_value)) &&
+      can(regex("[A-Z]", var.boundary_database_password_secret_value)) &&
+      can(regex("[a-z]", var.boundary_database_password_secret_value))
+    )
+    error_message = "A Databases for PostgreSQL password is 15 to 32 characters of letters, numbers, `-` and `_`, begins with a letter or number, and has an upper case letter, a lower case letter and a number."
+  }
+}
+
+variable "boundary_database_user_password_secret_name" {
+  type        = string
+  description = "Name of Secrets Manager secret for the generated password of the database user the Boundary controllers connect as."
+  default     = "boundary-database-user-password"
 }
 
 variable "boundary_tls_secret_name" {

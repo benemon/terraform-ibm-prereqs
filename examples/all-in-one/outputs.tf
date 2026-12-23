@@ -122,8 +122,13 @@ output "boundary_license_secret_crn" {
 }
 
 output "boundary_database_password_secret_crn" {
-  description = "CRN of Boundary database password Secrets Manager secret."
+  description = "CRN of Boundary database admin password Secrets Manager secret."
   value       = module.prereqs.boundary_database_password_secret_crn
+}
+
+output "boundary_database_user_password_secret_crn" {
+  description = "CRN of the Secrets Manager secret that holds the password of the database user the Boundary controllers connect as."
+  value       = module.prereqs.boundary_database_user_password_secret_crn
 }
 
 output "boundary_tls_secret_crn" {
