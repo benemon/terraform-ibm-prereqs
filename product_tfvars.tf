@@ -12,7 +12,7 @@ locals {
   tfvars_lb_subnet_ids   = local.tfvars_split_subnets ? slice(ibm_is_subnet.main[*].id, local.tfvars_zone_count, 2 * local.tfvars_zone_count) : null
   tfvars_ssh_key_ids     = var.create_ssh_key ? [ibm_is_ssh_key.this[0].id] : null
   tfvars_bastion_sg_ids  = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : null
-  tfvars_cloud_logs_crn  = try(ibm_resource_instance.cloud_logs[0].id, null)
+  tfvars_cloud_logs_crn  = local.cloud_logs_instance_crn
   tfvars_cis_domain_id   = try(ibm_cis_domain.this[0].domain_id, null)
   tfvars_sg              = { for role, group in ibm_is_security_group.product : role => group.id }
   tfvars_bastion_sg      = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : []

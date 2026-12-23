@@ -249,12 +249,12 @@ output "snapshot_bucket_crn" {
 #------------------------------------------------------------------------------
 output "cloud_logs_instance_guid" {
   description = "GUID of the Cloud Logs instance."
-  value       = try(ibm_resource_instance.cloud_logs[0].guid, null)
+  value       = try(split(":", local.cloud_logs_instance_crn)[7], null)
 }
 
 output "cloud_logs_instance_crn" {
   description = "CRN of the Cloud Logs instance."
-  value       = try(ibm_resource_instance.cloud_logs[0].id, null)
+  value       = local.cloud_logs_instance_crn
 }
 
 #------------------------------------------------------------------------------

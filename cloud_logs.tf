@@ -4,6 +4,10 @@
 #------------------------------------------------------------------------------
 # Cloud Logs Instance
 #------------------------------------------------------------------------------
+locals {
+  cloud_logs_instance_crn = var.create_cloud_logs_instance ? ibm_resource_instance.cloud_logs[0].id : var.cloud_logs_instance_crn
+}
+
 resource "ibm_resource_instance" "cloud_logs" {
   count = var.create_cloud_logs_instance ? 1 : 0
 

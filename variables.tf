@@ -662,6 +662,22 @@ variable "create_cloud_logs_instance" {
   default     = false
 }
 
+variable "cloud_logs_instance_crn" {
+  type        = string
+  description = "CRN of existing IBM Cloud Logs instance for the products to send their logs to. Used when `create_cloud_logs_instance` is `false`."
+  default     = null
+
+  validation {
+    condition     = var.cloud_logs_instance_crn == null ? true : can(regex("^crn:v1:[a-z0-9-]+:[a-z0-9-]+:logs:[a-z0-9-]+:a/[0-9a-f]+:[0-9a-f-]+::$", var.cloud_logs_instance_crn))
+    error_message = "Value must be the CRN of an IBM Cloud Logs instance."
+  }
+
+  validation {
+    condition     = !(var.create_cloud_logs_instance && var.cloud_logs_instance_crn != null)
+    error_message = "`cloud_logs_instance_crn` must be `null` when `create_cloud_logs_instance` is `true`."
+  }
+}
+
 variable "cloud_logs_instance_name" {
   type        = string
   description = "Name of Cloud Logs instance for log forwarding destination."

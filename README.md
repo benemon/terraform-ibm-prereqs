@@ -17,7 +17,7 @@ Every feature is off by default. Set the `create_*` inputs and secret values for
 | Snapshot bucket | `create_snapshot_bucket` | Object Storage instance and bucket |
 | Public domain | `create_cis_domain` | Cloud Internet Services instance and domain |
 | Public certificates | `create_public_certificate_configuration`, `*_tls_public_cert_common_name` | Secrets Manager certificate authority and DNS configurations, and one public certificate per product |
-| Log destination | `create_cloud_logs_instance` | Cloud Logs instance |
+| Log destination | `create_cloud_logs_instance`, or `cloud_logs_instance_crn` for an existing instance | Cloud Logs instance |
 | Nomad TLS | `create_nomad_tls_self_signed` | Self-signed CA and server certificate, stored as an imported certificate and written as PEM files to `./certs` |
 
 Key Protect, Key Protect Dedicated, Secrets Manager, Object Storage and Cloud Logs are service instances that are billed while they exist. All but Cloud Logs can be created by this module or supplied as an existing instance (`key_protect_instance_guid`, `key_protect_dedicated_instance_guid`, `secrets_manager_instance_guid`, `cos_instance_id`).
@@ -334,6 +334,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_cis_domain_name"></a> [cis\_domain\_name](#input\_cis\_domain\_name) | Name of the Cloud Internet Services domain to create, a registered domain or a subdomain delegated to it. Required if `create_cis_domain` is `true`. | `string` | `null` | no |
 | <a name="input_cis_instance_crn"></a> [cis\_instance\_crn](#input\_cis\_instance\_crn) | CRN of existing Cloud Internet Services instance, for the domain and for validating public certificates. When `null`, an instance is created when `create_cis_domain` is `true`. The name servers of a domain belong to its instance. | `string` | `null` | no |
 | <a name="input_cis_plan"></a> [cis\_plan](#input\_cis\_plan) | Plan of the Cloud Internet Services instance. | `string` | `"standard-next"` | no |
+| <a name="input_cloud_logs_instance_crn"></a> [cloud\_logs\_instance\_crn](#input\_cloud\_logs\_instance\_crn) | CRN of existing IBM Cloud Logs instance for the products to send their logs to. Used when `create_cloud_logs_instance` is `false`. | `string` | `null` | no |
 | <a name="input_cloud_logs_instance_name"></a> [cloud\_logs\_instance\_name](#input\_cloud\_logs\_instance\_name) | Name of Cloud Logs instance for log forwarding destination. | `string` | `"logs"` | no |
 | <a name="input_cloud_logs_retention_days"></a> [cloud\_logs\_retention\_days](#input\_cloud\_logs\_retention\_days) | Number of days to retain logs within the Cloud Logs instance. | `number` | `30` | no |
 | <a name="input_common_tags"></a> [common\_tags](#input\_common\_tags) | List of common tags for all taggable IBM Cloud resources. IBM Cloud stores tags in lowercase. | `list(string)` | `[]` | no |
