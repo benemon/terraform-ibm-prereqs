@@ -44,6 +44,11 @@ output "bastion_security_group_id" {
   value       = try(ibm_is_security_group.bastion[0].id, null)
 }
 
+output "product_security_group_ids" {
+  description = "Map of the security groups created for the products to their IDs, keyed by role: `vault`, `vault-lb`, `boundary-controller`, `boundary-api-lb`, `boundary-ingress-worker`, `boundary-egress-worker`. Each product module adds its rules to its own."
+  value       = { for role, group in ibm_is_security_group.product : role => group.id }
+}
+
 #------------------------------------------------------------------------------
 # SSH Key
 #------------------------------------------------------------------------------

@@ -136,6 +136,10 @@ A VPC has one public gateway a zone. The module either creates the gateway of ev
 
 With subnets of your own, leave `subnet_cidrs` empty and pass your subnet IDs to the product modules.
 
+### Security groups for the products
+
+For each product it holds secrets for, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's load balancer admits the Boundary egress workers, and the Boundary controllers admit the ingress workers.
+
 ### Inputs for the product modules
 
 Set `tfvars_output_directory` to an existing directory and the module writes one file there for each product it holds secrets for:
@@ -144,9 +148,10 @@ Set `tfvars_output_directory` to an existing directory and the module writes one
 |------|-----|
 | `vault.auto.tfvars` | `terraform-ibm-vault-enterprise-hvd` |
 | `boundary-controller.auto.tfvars` | `terraform-ibm-boundary-enterprise-controller-hvd` |
-| `boundary-worker.auto.tfvars` | `terraform-ibm-boundary-enterprise-worker-hvd` |
+| `boundary-ingress-worker.auto.tfvars` | `terraform-ibm-boundary-enterprise-worker-hvd`, for workers that clients reach |
+| `boundary-egress-worker.auto.tfvars` | `terraform-ibm-boundary-enterprise-worker-hvd`, for workers that reach the targets |
 
-Each file sets the inputs of that module that this module creates, under the module's own input names: the VPC and subnets, secret references, key and log instances, the SSH key and the bastion's security group. Copy it beside the product's configuration, where Terraform loads it without being told to, and set the remaining inputs in `terraform.tfvars`. The files hold identifiers, never a secret's value.
+Each file sets the inputs of that module that this module creates, under the module's own input names: the VPC and subnets, the product's own security groups and the groups it admits, secret references, key and log instances, and the SSH key. Copy it beside the product's configuration, where Terraform loads it without being told to, and set the remaining inputs in `terraform.tfvars`. The files hold identifiers, never a secret's value.
 
 The subnet inputs are written when there are two subnets a zone: the first of each zone for the nodes and the second for the load balancers. The Boundary worker's remaining inputs come from the controller module's outputs.
 
@@ -240,6 +245,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_is_instance.bastion](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_instance) | resource |
 | [ibm_is_public_gateway.main](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_public_gateway) | resource |
 | [ibm_is_security_group.bastion](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_security_group) | resource |
+| [ibm_is_security_group.product](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_security_group) | resource |
 | [ibm_is_security_group_rule.bastion_allow_egress_all](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_security_group_rule) | resource |
 | [ibm_is_security_group_rule.bastion_allow_ingress_ssh](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_security_group_rule) | resource |
 | [ibm_is_ssh_key.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_ssh_key) | resource |
@@ -430,6 +436,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_nomad_gossip_encryption_key_secret_crn"></a> [nomad\_gossip\_encryption\_key\_secret\_crn](#output\_nomad\_gossip\_encryption\_key\_secret\_crn) | CRN of Nomad gossip encryption key Secrets Manager secret. |
 | <a name="output_nomad_license_secret_crn"></a> [nomad\_license\_secret\_crn](#output\_nomad\_license\_secret\_crn) | CRN of Nomad license Secrets Manager secret. |
 | <a name="output_nomad_tls_secret_crn"></a> [nomad\_tls\_secret\_crn](#output\_nomad\_tls\_secret\_crn) | CRN of Nomad TLS Secrets Manager imported certificate secret. |
+| <a name="output_product_security_group_ids"></a> [product\_security\_group\_ids](#output\_product\_security\_group\_ids) | Map of the security groups created for the products to their IDs, keyed by role: `vault`, `vault-lb`, `boundary-controller`, `boundary-api-lb`, `boundary-ingress-worker`, `boundary-egress-worker`. Each product module adds its rules to its own. |
 | <a name="output_public_gateway_ids"></a> [public\_gateway\_ids](#output\_public\_gateway\_ids) | IDs of the public gateways the subnets are attached to, in zone order. |
 | <a name="output_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#output\_secrets\_manager\_instance\_guid) | GUID of the Secrets Manager instance holding the secrets. |
 | <a name="output_snapshot_bucket_crn"></a> [snapshot\_bucket\_crn](#output\_snapshot\_bucket\_crn) | CRN of the Object Storage bucket for snapshots. |
