@@ -170,6 +170,11 @@ output "boundary_database_password_secret_crn" {
   value       = try(ibm_sm_arbitrary_secret.boundary_database_password[0].crn, null)
 }
 
+output "boundary_secret_group_id" {
+  description = "ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access."
+  value       = try(ibm_sm_secret_group.boundary[0].secret_group_id, null)
+}
+
 output "boundary_tls_secret_crn" {
   description = "CRN of Boundary TLS Secrets Manager certificate secret."
   value       = try(ibm_sm_public_certificate.boundary_tls[0].crn, ibm_sm_imported_certificate.boundary_tls[0].crn, null)

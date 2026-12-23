@@ -80,3 +80,8 @@ output "cis_name_servers" {
   description = "Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain."
   value       = module.prereqs.cis_name_servers
 }
+
+output "boundary_secret_group_id" {
+  description = "ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access."
+  value       = module.prereqs.boundary_secret_group_id
+}

@@ -165,3 +165,8 @@ output "cloud_logs_instance_crn" {
   description = "CRN of the Cloud Logs instance."
   value       = module.prereqs.cloud_logs_instance_crn
 }
+
+output "boundary_secret_group_id" {
+  description = "ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access."
+  value       = module.prereqs.boundary_secret_group_id
+}

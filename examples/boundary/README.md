@@ -58,6 +58,7 @@ After the resources are deployed, use the [terraform-ibm-boundary-enterprise-con
 | <a name="output_bastion_public_ip"></a> [bastion\_public\_ip](#output\_bastion\_public\_ip) | Floating IP of bastion instance. |
 | <a name="output_boundary_database_password_secret_crn"></a> [boundary\_database\_password\_secret\_crn](#output\_boundary\_database\_password\_secret\_crn) | CRN of Boundary database password Secrets Manager secret. |
 | <a name="output_boundary_license_secret_crn"></a> [boundary\_license\_secret\_crn](#output\_boundary\_license\_secret\_crn) | CRN of Boundary license Secrets Manager secret. |
+| <a name="output_boundary_secret_group_id"></a> [boundary\_secret\_group\_id](#output\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access. |
 | <a name="output_boundary_tls_secret_crn"></a> [boundary\_tls\_secret\_crn](#output\_boundary\_tls\_secret\_crn) | CRN of Boundary TLS Secrets Manager imported certificate secret. |
 | <a name="output_cis_domain_id"></a> [cis\_domain\_id](#output\_cis\_domain\_id) | ID of the Cloud Internet Services domain. |
 | <a name="output_cis_instance_crn"></a> [cis\_instance\_crn](#output\_cis\_instance\_crn) | CRN of the Cloud Internet Services instance. |
