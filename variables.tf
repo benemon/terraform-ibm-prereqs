@@ -41,7 +41,7 @@ variable "create_vpc" {
 
 variable "vpc_id" {
   type        = string
-  description = "ID of existing VPC to create the bastion in when `create_vpc` is `false`."
+  description = "ID of existing VPC to create the subnets, public gateways and bastion in when `create_vpc` is `false`. Its address prefixes and existing subnets are left as they are."
   default     = null
 
   validation {
@@ -64,14 +64,20 @@ variable "vpc_address_prefix_cidrs" {
 
 variable "subnet_cidrs" {
   type        = list(string)
-  description = "List of subnet CIDR ranges to create in VPC. Subnets are placed in zones in order, and each must be within the address prefix of its zone."
+  description = "List of subnet CIDR ranges to create in VPC. Subnets are placed in zones in order, and each must be within the address prefix of its zone. In an existing VPC, each must also be clear of its existing subnets."
   default     = []
 }
 
 variable "create_public_gateways" {
   type        = bool
-  description = "Boolean to create a public gateway in each zone that has a subnet and attach it to the subnets of that zone, for outbound internet access."
+  description = "Boolean to create a public gateway in each zone that has a subnet and attach it to the subnets of that zone, for outbound internet access. A VPC has one public gateway a zone: in an existing VPC, no zone used may already have one."
   default     = true
+}
+
+variable "public_gateway_ids" {
+  type        = list(string)
+  description = "List of existing public gateway IDs to attach the subnets to, one for every zone that has a subnet, in zone order. When set, no public gateway is created."
+  default     = []
 }
 
 variable "create_bastion" {
@@ -109,8 +115,8 @@ variable "bastion_subnet_id" {
   default     = null
 
   validation {
-    condition     = var.create_bastion && !var.create_vpc ? var.bastion_subnet_id != null : true
-    error_message = "`bastion_subnet_id` must be set when `create_bastion` is `true` and `create_vpc` is `false`."
+    condition     = var.create_bastion && !var.create_vpc ? var.bastion_subnet_id != null || length(var.subnet_cidrs) > 0 : true
+    error_message = "`bastion_subnet_id` or `subnet_cidrs` must be set when `create_bastion` is `true` and `create_vpc` is `false`."
   }
 }
 

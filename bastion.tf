@@ -5,7 +5,7 @@
 # Bastion
 #------------------------------------------------------------------------------
 locals {
-  bastion_vpc_id    = var.create_vpc ? one(ibm_is_vpc.main[*].id) : var.vpc_id
+  bastion_vpc_id    = local.vpc_id
   bastion_subnet_id = var.bastion_subnet_id != null ? var.bastion_subnet_id : try(ibm_is_subnet.main[0].id, null)
 }
 

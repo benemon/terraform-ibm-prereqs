@@ -1,6 +1,19 @@
 # Copyright IBM Corp. 2026
 # SPDX-License-Identifier: MPL-2.0
 
+locals {
+  vpc_id = var.create_vpc ? one(ibm_is_vpc.main[*].id) : var.vpc_id
+
+  # Subnets are created in the VPC this module creates, or in the given one.
+  create_subnets = var.create_vpc || var.vpc_id != null
+  subnet_zones   = min(length(var.subnet_cidrs), length(local.zones))
+
+  # A VPC has one public gateway a zone. The module creates one in every zone it uses or is given one for
+  # every zone it uses; it never manages part of a set.
+  create_public_gateways = local.create_subnets && var.create_public_gateways && length(var.public_gateway_ids) == 0
+  public_gateway_ids     = local.create_public_gateways ? ibm_is_public_gateway.main[*].id : var.public_gateway_ids
+}
+
 #------------------------------------------------------------------------------
 # VPC
 #------------------------------------------------------------------------------
@@ -41,10 +54,10 @@ resource "ibm_is_vpc_address_prefix" "main" {
 # Public Gateways
 #------------------------------------------------------------------------------
 resource "ibm_is_public_gateway" "main" {
-  count = var.create_vpc && var.create_public_gateways ? min(length(var.subnet_cidrs), length(local.zones)) : 0
+  count = local.create_public_gateways ? local.subnet_zones : 0
 
   name           = "${var.friendly_name_prefix}-pgw-${local.zones[count.index]}"
-  vpc            = ibm_is_vpc.main[0].id
+  vpc            = local.vpc_id
   zone           = local.zones[count.index]
   resource_group = var.resource_group_id
 
@@ -55,16 +68,23 @@ resource "ibm_is_public_gateway" "main" {
 # Subnets
 #------------------------------------------------------------------------------
 resource "ibm_is_subnet" "main" {
-  count = var.create_vpc ? length(var.subnet_cidrs) : 0
+  count = local.create_subnets ? length(var.subnet_cidrs) : 0
 
   name            = "${var.friendly_name_prefix}-subnet-${count.index}-${element(local.zones, count.index)}"
-  vpc             = ibm_is_vpc.main[0].id
+  vpc             = local.vpc_id
   zone            = element(local.zones, count.index)
   ipv4_cidr_block = var.subnet_cidrs[count.index]
-  public_gateway  = var.create_public_gateways ? element(ibm_is_public_gateway.main[*].id, count.index) : null
+  public_gateway  = length(local.public_gateway_ids) > 0 ? element(local.public_gateway_ids, count.index) : null
   resource_group  = var.resource_group_id
 
   tags = var.common_tags
+
+  lifecycle {
+    precondition {
+      condition     = length(var.public_gateway_ids) == 0 || length(var.public_gateway_ids) == local.subnet_zones
+      error_message = "`public_gateway_ids` must have one entry for every zone that `subnet_cidrs` places a subnet in, in zone order."
+    }
+  }
 
   # A subnet's CIDR must sit inside an address prefix; the provider does not infer this ordering.
   depends_on = [ibm_is_vpc_address_prefix.main]

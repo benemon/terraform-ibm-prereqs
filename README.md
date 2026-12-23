@@ -8,7 +8,7 @@ Every feature is off by default. Set the `create_*` inputs and secret values for
 
 | Feature | Inputs | Resources |
 |---------|--------|-----------|
-| Network | `create_vpc` | VPC, one address prefix per zone, subnets, one public gateway per zone |
+| Network | `create_vpc`, or `vpc_id` for the subnets and gateways alone | VPC, one address prefix per zone, subnets, one public gateway per zone |
 | Bastion | `create_bastion` | Virtual server instance with a floating IP and a security group allowing SSH from `bastion_cidr_allow_ingress_ssh`; password logins are refused |
 | SSH key | `create_ssh_key` | VPC SSH key |
 | Encryption key | `create_kms_key` | Key Protect instance, root key, alias, rotation policy and service authorizations |
@@ -115,6 +115,26 @@ subnet_cidrs = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24", "10.0.2.0/24", "1
 ```
 
 The first three `subnet_ids` are then the Vault module's `net_vault_subnet_ids` and the last three its `net_lb_subnet_ids`.
+
+#### Existing VPC
+
+With `create_vpc = false` and a `vpc_id`, the module creates its subnets and public gateways in that VPC. It creates no address prefixes there: each entry of `subnet_cidrs` must sit inside an existing prefix of its zone and clear of the VPC's existing subnets, which the module does not use or change.
+
+```hcl
+create_vpc   = false
+vpc_id       = "<vpc-id>"
+subnet_cidrs = ["10.242.10.0/24", "10.242.74.0/24", "10.242.138.0/24"]
+```
+
+A VPC has one public gateway a zone. The module either creates the gateway of every zone it places a subnet in, or is given all of them; it does not manage part of a set.
+
+| Zones used already have | Set |
+|-------------------------|-----|
+| No public gateway | Nothing: `create_public_gateways` is `true` by default |
+| A public gateway each | `public_gateway_ids`, one a zone in zone order |
+| A public gateway in some | Delete those gateways first, or create the missing ones and set `public_gateway_ids` |
+
+With subnets of your own, leave `subnet_cidrs` empty and pass your subnet IDs to the product modules.
 
 ### Secrets
 
@@ -305,7 +325,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_create_kms_key"></a> [create\_kms\_key](#input\_create\_kms\_key) | Boolean to create a Key Protect root key. | `bool` | `false` | no |
 | <a name="input_create_nomad_tls_self_signed"></a> [create\_nomad\_tls\_self\_signed](#input\_create\_nomad\_tls\_self\_signed) | Boolean to create Nomad TLS certificates. | `bool` | `false` | no |
 | <a name="input_create_public_certificate_configuration"></a> [create\_public\_certificate\_configuration](#input\_create\_public\_certificate\_configuration) | Boolean to configure the Secrets Manager instance to order public certificates from Let's Encrypt, validated through Cloud Internet Services. Configure each Secrets Manager instance once. | `bool` | `false` | no |
-| <a name="input_create_public_gateways"></a> [create\_public\_gateways](#input\_create\_public\_gateways) | Boolean to create a public gateway in each zone that has a subnet and attach it to the subnets of that zone, for outbound internet access. | `bool` | `true` | no |
+| <a name="input_create_public_gateways"></a> [create\_public\_gateways](#input\_create\_public\_gateways) | Boolean to create a public gateway in each zone that has a subnet and attach it to the subnets of that zone, for outbound internet access. A VPC has one public gateway a zone: in an existing VPC, no zone used may already have one. | `bool` | `true` | no |
 | <a name="input_create_snapshot_bucket"></a> [create\_snapshot\_bucket](#input\_create\_snapshot\_bucket) | Boolean to create an Object Storage bucket for snapshots. | `bool` | `false` | no |
 | <a name="input_create_ssh_key"></a> [create\_ssh\_key](#input\_create\_ssh\_key) | Boolean to create a VPC SSH key. | `bool` | `false` | no |
 | <a name="input_create_vault_seal_keystore"></a> [create\_vault\_seal\_keystore](#input\_create\_vault\_seal\_keystore) | Boolean to create a PKCS #11 keystore for the Vault seal on a Key Protect Dedicated instance. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs. | `bool` | `false` | no |
@@ -330,12 +350,13 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_nomad_tls_secret_name"></a> [nomad\_tls\_secret\_name](#input\_nomad\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Nomad TLS. Created when `create_nomad_tls_self_signed` is `true`. | `string` | `"nomad-tls"` | no |
 | <a name="input_public_certificate_ca_configuration_name"></a> [public\_certificate\_ca\_configuration\_name](#input\_public\_certificate\_ca\_configuration\_name) | Name of the Secrets Manager certificate authority configuration that public certificates are ordered with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance. | `string` | `"lets-encrypt"` | no |
 | <a name="input_public_certificate_dns_configuration_name"></a> [public\_certificate\_dns\_configuration\_name](#input\_public\_certificate\_dns\_configuration\_name) | Name of the Secrets Manager DNS provider configuration that public certificates are validated with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance. | `string` | `"cloud-internet-services"` | no |
+| <a name="input_public_gateway_ids"></a> [public\_gateway\_ids](#input\_public\_gateway\_ids) | List of existing public gateway IDs to attach the subnets to, one for every zone that has a subnet, in zone order. When set, no public gateway is created. | `list(string)` | `[]` | no |
 | <a name="input_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#input\_secrets\_manager\_instance\_guid) | GUID of existing Secrets Manager instance to create secrets in. Must be in `region`. When `null`, a Secrets Manager instance is created when any secret value is set. | `string` | `null` | no |
 | <a name="input_secrets_manager_plan"></a> [secrets\_manager\_plan](#input\_secrets\_manager\_plan) | Plan of the Secrets Manager instance. An account can have one `trial` instance. | `string` | `"standard"` | no |
 | <a name="input_secrets_manager_service_endpoints"></a> [secrets\_manager\_service\_endpoints](#input\_secrets\_manager\_service\_endpoints) | Service endpoints of the Secrets Manager instance. `private` is not reachable from outside IBM Cloud, where Terraform usually runs. | `string` | `"public-and-private"` | no |
 | <a name="input_ssh_key_name"></a> [ssh\_key\_name](#input\_ssh\_key\_name) | Name of VPC SSH key. | `string` | `"ssh-key"` | no |
 | <a name="input_ssh_public_key"></a> [ssh\_public\_key](#input\_ssh\_public\_key) | Public key material for VPC SSH key. | `string` | `null` | no |
-| <a name="input_subnet_cidrs"></a> [subnet\_cidrs](#input\_subnet\_cidrs) | List of subnet CIDR ranges to create in VPC. Subnets are placed in zones in order, and each must be within the address prefix of its zone. | `list(string)` | `[]` | no |
+| <a name="input_subnet_cidrs"></a> [subnet\_cidrs](#input\_subnet\_cidrs) | List of subnet CIDR ranges to create in VPC. Subnets are placed in zones in order, and each must be within the address prefix of its zone. In an existing VPC, each must also be clear of its existing subnets. | `list(string)` | `[]` | no |
 | <a name="input_tfe_database_password_secret_name"></a> [tfe\_database\_password\_secret\_name](#input\_tfe\_database\_password\_secret\_name) | Name of Secrets Manager secret for TFE database password. | `string` | `"tfe-database-password"` | no |
 | <a name="input_tfe_database_password_secret_value"></a> [tfe\_database\_password\_secret\_value](#input\_tfe\_database\_password\_secret\_value) | Value of TFE database password to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_tfe_encryption_password_secret_name"></a> [tfe\_encryption\_password\_secret\_name](#input\_tfe\_encryption\_password\_secret\_name) | Name of Secrets Manager secret for TFE encryption password. | `string` | `"tfe-encryption-password"` | no |
@@ -359,7 +380,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_vault_tls_public_cert_common_name"></a> [vault\_tls\_public\_cert\_common\_name](#input\_vault\_tls\_public\_cert\_common\_name) | Fully qualified domain name to order a Vault TLS certificate for from a public certificate authority, in place of `vault_tls_cert_pem`. The name must be in the Cloud Internet Services domain, and the Secrets Manager instance must be configured for public certificates. | `string` | `null` | no |
 | <a name="input_vault_tls_secret_name"></a> [vault\_tls\_secret\_name](#input\_vault\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Vault TLS. | `string` | `"vault-tls"` | no |
 | <a name="input_vpc_address_prefix_cidrs"></a> [vpc\_address\_prefix\_cidrs](#input\_vpc\_address\_prefix\_cidrs) | List of address prefix CIDR ranges to create in VPC, one per zone, in zone order. | `list(string)` | `[]` | no |
-| <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of existing VPC to create the bastion in when `create_vpc` is `false`. | `string` | `null` | no |
+| <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of existing VPC to create the subnets, public gateways and bastion in when `create_vpc` is `false`. Its address prefixes and existing subnets are left as they are. | `string` | `null` | no |
 | <a name="input_vpc_name"></a> [vpc\_name](#input\_vpc\_name) | Name of VPC. | `string` | `"vpc"` | no |
 | <a name="input_vsi_host_distribution"></a> [vsi\_host\_distribution](#input\_vsi\_host\_distribution) | Base distribution to use when resolving the module's shared virtual server image output. Valid values are `rhel` and `ubuntu`. | `string` | `"rhel"` | no |
 
@@ -389,7 +410,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_nomad_gossip_encryption_key_secret_crn"></a> [nomad\_gossip\_encryption\_key\_secret\_crn](#output\_nomad\_gossip\_encryption\_key\_secret\_crn) | CRN of Nomad gossip encryption key Secrets Manager secret. |
 | <a name="output_nomad_license_secret_crn"></a> [nomad\_license\_secret\_crn](#output\_nomad\_license\_secret\_crn) | CRN of Nomad license Secrets Manager secret. |
 | <a name="output_nomad_tls_secret_crn"></a> [nomad\_tls\_secret\_crn](#output\_nomad\_tls\_secret\_crn) | CRN of Nomad TLS Secrets Manager imported certificate secret. |
-| <a name="output_public_gateway_ids"></a> [public\_gateway\_ids](#output\_public\_gateway\_ids) | Public gateway IDs. |
+| <a name="output_public_gateway_ids"></a> [public\_gateway\_ids](#output\_public\_gateway\_ids) | IDs of the public gateways the subnets are attached to, in zone order. |
 | <a name="output_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#output\_secrets\_manager\_instance\_guid) | GUID of the Secrets Manager instance holding the secrets. |
 | <a name="output_snapshot_bucket_crn"></a> [snapshot\_bucket\_crn](#output\_snapshot\_bucket\_crn) | CRN of the Object Storage bucket for snapshots. |
 | <a name="output_snapshot_bucket_name"></a> [snapshot\_bucket\_name](#output\_snapshot\_bucket\_name) | Name of the Object Storage bucket for snapshots. |

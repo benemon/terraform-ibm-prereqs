@@ -6,7 +6,7 @@
 #------------------------------------------------------------------------------
 output "vpc_id" {
   description = "VPC ID."
-  value       = try(ibm_is_vpc.main[0].id, null)
+  value       = local.vpc_id
 }
 
 output "subnet_ids" {
@@ -20,8 +20,8 @@ output "subnet_zones" {
 }
 
 output "public_gateway_ids" {
-  description = "Public gateway IDs."
-  value       = ibm_is_public_gateway.main[*].id
+  description = "IDs of the public gateways the subnets are attached to, in zone order."
+  value       = local.public_gateway_ids
 }
 
 output "bastion_public_ip" {
