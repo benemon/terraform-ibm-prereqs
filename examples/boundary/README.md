@@ -61,11 +61,13 @@ After the resources are deployed, use the [terraform-ibm-boundary-enterprise-con
 | <a name="output_boundary_license_secret_crn"></a> [boundary\_license\_secret\_crn](#output\_boundary\_license\_secret\_crn) | CRN of Boundary license Secrets Manager secret. |
 | <a name="output_boundary_secret_group_id"></a> [boundary\_secret\_group\_id](#output\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access. |
 | <a name="output_boundary_tls_secret_crn"></a> [boundary\_tls\_secret\_crn](#output\_boundary\_tls\_secret\_crn) | CRN of Boundary TLS Secrets Manager imported certificate secret. |
+| <a name="output_boundary_worker_secret_group_id"></a> [boundary\_worker\_secret\_group\_id](#output\_boundary\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group for the Boundary workers' secrets. |
 | <a name="output_cis_domain_id"></a> [cis\_domain\_id](#output\_cis\_domain\_id) | ID of the Cloud Internet Services domain. |
 | <a name="output_cis_instance_crn"></a> [cis\_instance\_crn](#output\_cis\_instance\_crn) | CRN of the Cloud Internet Services instance. |
 | <a name="output_cis_name_servers"></a> [cis\_name\_servers](#output\_cis\_name\_servers) | Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain. |
 | <a name="output_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#output\_key\_protect\_instance\_guid) | GUID of the Key Protect instance holding the root key. |
 | <a name="output_kms_key_crn"></a> [kms\_key\_crn](#output\_kms\_key\_crn) | CRN of the Key Protect root key. |
+| <a name="output_product_security_group_ids"></a> [product\_security\_group\_ids](#output\_product\_security\_group\_ids) | Map of the security groups created for the products to their IDs, keyed by role. |
 | <a name="output_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#output\_secrets\_manager\_instance\_guid) | GUID of the Secrets Manager instance holding the secrets. |
 | <a name="output_ssh_key_id"></a> [ssh\_key\_id](#output\_ssh\_key\_id) | ID of the VPC SSH key. |
 | <a name="output_subnet_ids"></a> [subnet\_ids](#output\_subnet\_ids) | Subnet IDs, in the order of `subnet_cidrs`. |

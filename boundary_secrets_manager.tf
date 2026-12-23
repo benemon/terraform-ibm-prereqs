@@ -14,6 +14,17 @@ resource "ibm_sm_secret_group" "boundary" {
 
 }
 
+# The Boundary controller module leaves here what a worker needs to join the controllers, and the worker module
+# reads it. Both are given this group, so nothing passes from one module's outputs to the other's inputs.
+resource "ibm_sm_secret_group" "boundary_worker" {
+  count = local.boundary_secrets_exist ? 1 : 0
+
+  instance_id = local.secrets_manager_instance_guid
+  region      = var.region
+  name        = "${var.friendly_name_prefix}-boundary-worker"
+  description = "Boundary worker secrets."
+}
+
 #------------------------------------------------------------------------------
 # License
 #------------------------------------------------------------------------------

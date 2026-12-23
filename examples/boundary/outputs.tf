@@ -66,6 +66,16 @@ output "boundary_database_user_password_secret_crn" {
   value       = module.prereqs.boundary_database_user_password_secret_crn
 }
 
+output "boundary_worker_secret_group_id" {
+  description = "ID of the Secrets Manager secret group for the Boundary workers' secrets."
+  value       = module.prereqs.boundary_worker_secret_group_id
+}
+
+output "product_security_group_ids" {
+  description = "Map of the security groups created for the products to their IDs, keyed by role."
+  value       = module.prereqs.product_security_group_ids
+}
+
 output "boundary_tls_secret_crn" {
   description = "CRN of Boundary TLS Secrets Manager imported certificate secret."
   value       = module.prereqs.boundary_tls_secret_crn

@@ -58,6 +58,7 @@ locals {
       sm_boundary_database_password_crn      = try(ibm_sm_arbitrary_secret.boundary_database_password[0].crn, null)
       sm_boundary_database_user_password_crn = try(ibm_sm_arbitrary_secret.boundary_database_user_password[0].crn, null)
       sm_boundary_secret_group_id            = try(ibm_sm_secret_group.boundary[0].secret_group_id, null)
+      sm_boundary_worker_secret_group_id     = try(ibm_sm_secret_group.boundary_worker[0].secret_group_id, null)
       key_protect_instance_guid              = local.key_protect_instance_guid
       vm_ssh_key_ids                         = local.tfvars_ssh_key_ids
       vm_volume_encryption_key_crn           = local.kms_key_crn
@@ -74,7 +75,8 @@ locals {
       worker_is_internal             = false
       sg_allow_ingress_boundary_9202 = try([local.tfvars_sg["boundary-egress-worker"]], null)
       sg_allow_ingress_vm_ssh        = local.tfvars_bastion_sg_ids
-      key_protect_instance_guid      = local.key_protect_instance_guid
+      sm_instance_guid               = local.secrets_manager_instance_guid
+      sm_worker_secret_group_id      = try(ibm_sm_secret_group.boundary_worker[0].secret_group_id, null)
       vm_ssh_key_ids                 = local.tfvars_ssh_key_ids
       cloud_logs_instance_crn        = local.tfvars_cloud_logs_crn
     } : null
@@ -85,7 +87,8 @@ locals {
       worker_security_group_id  = try(local.tfvars_sg["boundary-egress-worker"], null)
       boundary_upstream_port    = 9202
       sg_allow_ingress_vm_ssh   = local.tfvars_bastion_sg_ids
-      key_protect_instance_guid = local.key_protect_instance_guid
+      sm_instance_guid          = local.secrets_manager_instance_guid
+      sm_worker_secret_group_id = try(ibm_sm_secret_group.boundary_worker[0].secret_group_id, null)
       vm_ssh_key_ids            = local.tfvars_ssh_key_ids
       cloud_logs_instance_crn   = local.tfvars_cloud_logs_crn
     } : null

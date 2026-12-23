@@ -185,6 +185,11 @@ output "boundary_secret_group_id" {
   value       = try(ibm_sm_secret_group.boundary[0].secret_group_id, null)
 }
 
+output "boundary_worker_secret_group_id" {
+  description = "ID of the Secrets Manager secret group for the Boundary workers' secrets: the controller module's `sm_boundary_worker_secret_group_id` and the worker module's `sm_worker_secret_group_id`."
+  value       = try(ibm_sm_secret_group.boundary_worker[0].secret_group_id, null)
+}
+
 output "boundary_tls_secret_crn" {
   description = "CRN of Boundary TLS Secrets Manager certificate secret."
   value       = try(ibm_sm_public_certificate.boundary_tls[0].crn, ibm_sm_imported_certificate.boundary_tls[0].crn, null)

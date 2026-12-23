@@ -153,7 +153,7 @@ Set `tfvars_output_directory` to an existing directory and the module writes one
 
 Each file sets the inputs of that module that this module creates, under the module's own input names: the VPC and subnets, the product's own security groups and the groups it admits, secret references, key and log instances, and the SSH key. Copy it beside the product's configuration, where Terraform loads it without being told to, and set the remaining inputs in `terraform.tfvars`. The files hold identifiers, never a secret's value.
 
-The subnet inputs are written when there are two subnets a zone: the first of each zone for the nodes and the second for the load balancers. The Boundary worker's remaining inputs come from the controller module's outputs.
+The subnet inputs are written when there are two subnets a zone: the first of each zone for the nodes and the second for the load balancers. The Boundary workers need nothing from the controller module's outputs: both modules are given the worker secret group this module creates, where the controller module leaves the workers' settings. An egress worker's upstream, the ingress workers' addresses, is set by hand.
 
 ### Secrets
 
@@ -284,6 +284,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_public_certificate_configuration_ca_lets_encrypt.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate_configuration_ca_lets_encrypt) | resource |
 | [ibm_sm_public_certificate_configuration_dns_cis.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_public_certificate_configuration_dns_cis) | resource |
 | [ibm_sm_secret_group.boundary](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
+| [ibm_sm_secret_group.boundary_worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.consul](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.nomad](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.tfe](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
@@ -421,6 +422,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_boundary_license_secret_crn"></a> [boundary\_license\_secret\_crn](#output\_boundary\_license\_secret\_crn) | CRN of Boundary license Secrets Manager secret. |
 | <a name="output_boundary_secret_group_id"></a> [boundary\_secret\_group\_id](#output\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access. |
 | <a name="output_boundary_tls_secret_crn"></a> [boundary\_tls\_secret\_crn](#output\_boundary\_tls\_secret\_crn) | CRN of Boundary TLS Secrets Manager certificate secret. |
+| <a name="output_boundary_worker_secret_group_id"></a> [boundary\_worker\_secret\_group\_id](#output\_boundary\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group for the Boundary workers' secrets: the controller module's `sm_boundary_worker_secret_group_id` and the worker module's `sm_worker_secret_group_id`. |
 | <a name="output_cis_domain_id"></a> [cis\_domain\_id](#output\_cis\_domain\_id) | ID of the Cloud Internet Services domain. |
 | <a name="output_cis_instance_crn"></a> [cis\_instance\_crn](#output\_cis\_instance\_crn) | CRN of the Cloud Internet Services instance. |
 | <a name="output_cis_name_servers"></a> [cis\_name\_servers](#output\_cis\_name\_servers) | Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain. |
