@@ -100,6 +100,22 @@ Requirements on the machine running Terraform:
 
 The module resolves the newest IBM stock image of the newest release in the provider's region for `vsi_host_distribution` (Red Hat Enterprise Linux or Ubuntu) and outputs it as `vsi_image_id`, for the bastion and for the product modules.
 
+### Updating machine images
+
+Each product module chooses its own image: the newest IBM stock image of its distribution, unless its `vm_image_id` input names one. The tfvars files this module writes set no image, so nothing here needs changing when IBM publishes a new one.
+
+A running instance keeps the image it booted with. A newer stock image shows no change in a plan, and reaches an instance only when that instance is replaced. To move a product to the current image, replace its instances one at a time and check each is healthy before the next:
+
+```shell
+terraform apply -replace='module.vault.ibm_is_instance.main[0]'
+```
+
+The resource is `ibm_is_instance.main` in the Vault module, `ibm_is_instance.controller` and `ibm_is_instance.worker` in the Boundary modules, and `ibm_is_instance.tfe` in the Terraform Enterprise module. Each product module's README says what a replaced instance keeps.
+
+To hold a product on one image, or to use a custom image, set `vm_image_id` in that product's own tfvars; replacing an instance then boots that image. Take the ID of the current stock image from this module's `vsi_image_id` output.
+
+The bastion is different: it follows the newest stock image, so an apply of this module after IBM publishes one replaces the bastion. Set `bastion_image_id` to hold it on one image.
+
 ### Network
 
 IBM Cloud has no public or private subnet type. A subnet reaches the internet through the public gateway of its zone, and receives traffic only through a floating IP or a public load balancer. This module therefore takes one list of subnets.
