@@ -800,7 +800,7 @@ variable "lets_encrypt_private_key" {
 
 variable "lets_encrypt_environment" {
   type        = string
-  description = "Let's Encrypt environment the account in `lets_encrypt_private_key` is registered in. Certificates from `staging` are not trusted."
+  description = "Let's Encrypt environment the account in `lets_encrypt_private_key` is registered in. Certificates from `staging` are not trusted by clients, or by a product's nodes of each other: use it to test issuance, not to run a stack."
   default     = "production"
 
   validation {
