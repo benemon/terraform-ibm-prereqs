@@ -25,7 +25,7 @@ Key Protect, Key Protect Dedicated, Secrets Manager, Object Storage and Cloud Lo
 
 IBM Cloud keeps a deleted service instance in reclamation for seven days. A deleted Secrets Manager instance stays registered against the root key for that time, so `kms_key_force_delete` defaults to `true` to let `terraform destroy` complete in one run. Set it to `false` to have Key Protect refuse to delete a key that still has registrations.
 
-A new Secrets Manager instance is reported ready before its address resolves. After creating one the module waits, on the machine running Terraform, until the address resolves there, for up to 30 minutes: a resolver that was asked too early can hold the failed lookup for several minutes.
+A new Secrets Manager instance is reported ready before its address resolves. After creating one the module waits, on the machine running Terraform, until the address resolves there, for up to 30 minutes: a resolver that was asked too early can hold the failed lookup for several minutes. If the wait itself fails, Terraform does not repeat it: wait until the address resolves before applying again.
 
 ## Shared service instances
 

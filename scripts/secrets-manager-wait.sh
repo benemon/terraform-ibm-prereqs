@@ -7,6 +7,8 @@
 # Environment: SM_HOST. Arguments: attempts (default 120), seconds between them (default 15).
 set -uo pipefail
 
+command -v curl >/dev/null || { echo "curl is not installed" >&2; exit 1; }
+
 attempts=${1:-120}
 interval=${2:-15}
 
