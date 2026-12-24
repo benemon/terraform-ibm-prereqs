@@ -100,3 +100,8 @@ output "boundary_secret_group_id" {
   description = "ID of the Secrets Manager secret group that holds the Boundary secrets, for scoping the Boundary controllers' access."
   value       = module.prereqs.boundary_secret_group_id
 }
+
+output "oidc_client_secret_crn" {
+  description = "CRN of the secret holding the OIDC client secret, for the bootstrap modules of Boundary and Vault."
+  value       = module.prereqs.oidc_client_secret_crn
+}

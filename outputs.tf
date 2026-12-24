@@ -263,6 +263,14 @@ output "cloud_logs_instance_crn" {
 }
 
 #------------------------------------------------------------------------------
+# OIDC
+#------------------------------------------------------------------------------
+output "oidc_client_secret_crn" {
+  description = "CRN of the secret holding the OIDC client secret, for the bootstrap modules of Boundary and Vault."
+  value       = try(ibm_sm_arbitrary_secret.oidc_client_secret[0].crn, null)
+}
+
+#------------------------------------------------------------------------------
 # DNS Services
 #------------------------------------------------------------------------------
 output "dns_services_instance_guid" {

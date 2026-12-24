@@ -183,6 +183,13 @@ variable "create_snapshot_bucket" {
 #------------------------------------------------------------------------------
 # Cloud Internet Services and public certificates
 #------------------------------------------------------------------------------
+variable "oidc_client_secret_value" {
+  type        = string
+  description = "Client secret registered with the OIDC identity provider that Boundary and Vault sign users in through."
+  default     = null
+  sensitive   = true
+}
+
 variable "create_dns_zone" {
   type        = bool
   description = "Boolean to create a DNS Services instance and a private zone for the private names of the products, resolvable only in the VPC."

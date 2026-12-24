@@ -49,6 +49,7 @@ module "prereqs" {
   boundary_tls_ca_bundle_pem              = var.boundary_tls_ca_bundle_pem
   boundary_tls_public_cert_common_name    = var.boundary_tls_public_cert_common_name
 
+  oidc_client_secret_value                = var.oidc_client_secret_value
   create_dns_zone                         = var.create_dns_zone
   dns_zone_name                           = var.dns_zone_name
   create_cis_domain                       = var.create_cis_domain

@@ -115,3 +115,8 @@ output "cis_name_servers" {
   description = "Name servers of the Cloud Internet Services domain, to set at the registrar or delegate to from the parent domain."
   value       = module.prereqs.cis_name_servers
 }
+
+output "oidc_client_secret_crn" {
+  description = "CRN of the secret holding the OIDC client secret, for the bootstrap modules of Boundary and Vault."
+  value       = module.prereqs.oidc_client_secret_crn
+}

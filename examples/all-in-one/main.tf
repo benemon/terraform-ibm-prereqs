@@ -55,6 +55,7 @@ module "prereqs" {
   # --- Object Storage --- #
   create_snapshot_bucket = var.create_snapshot_bucket
 
+  oidc_client_secret_value                = var.oidc_client_secret_value
   create_dns_zone                         = var.create_dns_zone
   dns_zone_name                           = var.dns_zone_name
   create_cis_domain                       = var.create_cis_domain

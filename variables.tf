@@ -744,6 +744,16 @@ variable "cloud_logs_retention_days" {
 }
 
 #------------------------------------------------------------------------------
+# OIDC
+#------------------------------------------------------------------------------
+variable "oidc_client_secret_value" {
+  type        = string
+  description = "Client secret registered with the OIDC identity provider that Boundary and Vault sign users in through. Stored in a secret group no instance reads; its CRN is the `oidc_client_secret_crn` output. When `null`, nothing is created."
+  default     = null
+  sensitive   = true
+}
+
+#------------------------------------------------------------------------------
 # DNS Services
 #------------------------------------------------------------------------------
 variable "create_dns_zone" {

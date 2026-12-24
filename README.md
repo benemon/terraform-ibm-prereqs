@@ -290,6 +290,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_arbitrary_secret.consul_license](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.nomad_gossip_encryption_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.nomad_license](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
+| [ibm_sm_arbitrary_secret.oidc_client_secret](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_database_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_database_user_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_encryption_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
@@ -312,6 +313,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_secret_group.boundary_worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.consul](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.nomad](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
+| [ibm_sm_secret_group.oidc](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.tfe](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.tfe_operator](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.vault](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
@@ -407,6 +409,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_nomad_license_secret_value"></a> [nomad\_license\_secret\_value](#input\_nomad\_license\_secret\_value) | Raw contents of the Nomad license file to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_nomad_region"></a> [nomad\_region](#input\_nomad\_region) | The configured Nomad region. This can match the IBM Cloud region resources are deployed in or could be different. | `string` | `null` | no |
 | <a name="input_nomad_tls_secret_name"></a> [nomad\_tls\_secret\_name](#input\_nomad\_tls\_secret\_name) | Name of Secrets Manager imported certificate secret for Nomad TLS. Created when `create_nomad_tls_self_signed` is `true`. | `string` | `"nomad-tls"` | no |
+| <a name="input_oidc_client_secret_value"></a> [oidc\_client\_secret\_value](#input\_oidc\_client\_secret\_value) | Client secret registered with the OIDC identity provider that Boundary and Vault sign users in through. Stored in a secret group no instance reads; its CRN is the `oidc_client_secret_crn` output. When `null`, nothing is created. | `string` | `null` | no |
 | <a name="input_public_certificate_ca_configuration_name"></a> [public\_certificate\_ca\_configuration\_name](#input\_public\_certificate\_ca\_configuration\_name) | Name of the Secrets Manager certificate authority configuration that public certificates are ordered with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance. | `string` | `"lets-encrypt"` | no |
 | <a name="input_public_certificate_dns_configuration_name"></a> [public\_certificate\_dns\_configuration\_name](#input\_public\_certificate\_dns\_configuration\_name) | Name of the Secrets Manager DNS provider configuration that public certificates are validated with. Created when `create_public_certificate_configuration` is `true`; otherwise it must exist in the Secrets Manager instance. | `string` | `"cloud-internet-services"` | no |
 | <a name="input_public_gateway_ids"></a> [public\_gateway\_ids](#input\_public\_gateway\_ids) | List of existing public gateway IDs to attach the subnets to, one for every zone that has a subnet, in zone order. When set, no public gateway is created. | `list(string)` | `[]` | no |
@@ -476,6 +479,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_nomad_gossip_encryption_key_secret_crn"></a> [nomad\_gossip\_encryption\_key\_secret\_crn](#output\_nomad\_gossip\_encryption\_key\_secret\_crn) | CRN of Nomad gossip encryption key Secrets Manager secret. |
 | <a name="output_nomad_license_secret_crn"></a> [nomad\_license\_secret\_crn](#output\_nomad\_license\_secret\_crn) | CRN of Nomad license Secrets Manager secret. |
 | <a name="output_nomad_tls_secret_crn"></a> [nomad\_tls\_secret\_crn](#output\_nomad\_tls\_secret\_crn) | CRN of Nomad TLS Secrets Manager imported certificate secret. |
+| <a name="output_oidc_client_secret_crn"></a> [oidc\_client\_secret\_crn](#output\_oidc\_client\_secret\_crn) | CRN of the secret holding the OIDC client secret, for the bootstrap modules of Boundary and Vault. |
 | <a name="output_product_security_group_ids"></a> [product\_security\_group\_ids](#output\_product\_security\_group\_ids) | Map of the security groups created for the products to their IDs, keyed by role: `vault`, `vault-lb`, `boundary-controller`, `boundary-api-lb`, `boundary-ingress-worker`, `boundary-egress-worker`. Each product module adds its rules to its own. |
 | <a name="output_public_gateway_ids"></a> [public\_gateway\_ids](#output\_public\_gateway\_ids) | IDs of the public gateways the subnets are attached to, in zone order. |
 | <a name="output_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#output\_secrets\_manager\_instance\_guid) | GUID of the Secrets Manager instance holding the secrets. |
