@@ -26,7 +26,7 @@ IBM Cloud keeps a deleted service instance in reclamation for seven days. A dele
 
 ## Shared service instances
 
-One instance of each service serves every product. The secrets of all products go into one Secrets Manager instance, each product in its own secret group.
+One instance of each service serves every product. The secrets of all products go into one Secrets Manager instance, each product in its own secret group. Boundary has a second group for its workers, and TFE a second group, `<prefix>-tfe-operator`, for the database admin password, which no TFE instance reads.
 
 Apply this module once for all the products you deploy, and add a product by setting its inputs in the same configuration. The products then share the instances without anything being passed between configurations.
 
@@ -291,6 +291,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_secret_group.consul](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.nomad](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.tfe](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
+| [ibm_sm_secret_group.tfe_operator](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.vault](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [local_file.product_tfvars](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |
 | [local_file.tls_ca_bundle](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/file) | resource |

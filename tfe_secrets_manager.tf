@@ -85,12 +85,23 @@ resource "ibm_sm_arbitrary_secret" "tfe_encryption_password" {
 #------------------------------------------------------------------------------
 # Database Password
 #------------------------------------------------------------------------------
+# The TFE instances read the whole of the TFE secret group. Only Terraform needs the database's admin
+# password, to create the database, so it is kept where no instance can read it.
+resource "ibm_sm_secret_group" "tfe_operator" {
+  count = local.tfe_secrets_exist ? 1 : 0
+
+  instance_id = local.secrets_manager_instance_guid
+  region      = var.region
+  name        = "${var.friendly_name_prefix}-tfe-operator"
+  description = "TFE secrets that the TFE instances do not read."
+}
+
 resource "ibm_sm_arbitrary_secret" "tfe_database_password" {
   count = local.tfe_secrets_exist ? 1 : 0
 
   instance_id     = local.secrets_manager_instance_guid
   region          = var.region
-  secret_group_id = ibm_sm_secret_group.tfe[0].secret_group_id
+  secret_group_id = ibm_sm_secret_group.tfe_operator[0].secret_group_id
   name            = "${var.friendly_name_prefix}-${var.tfe_database_password_secret_name}"
   description     = "String value of TFE database password."
   payload         = contains(local.tfe_database_passwords_generated, "admin") ? random_password.tfe_database["admin"].result : var.tfe_database_password_secret_value
