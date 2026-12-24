@@ -66,4 +66,23 @@ resource "ibm_resource_instance" "secrets_manager" {
   }
 
   depends_on = [ibm_iam_authorization_policy.secrets_manager_kms]
+
+  lifecycle {
+    action_trigger {
+      events  = [after_create]
+      actions = [action.local_command.secrets_manager_wait]
+    }
+  }
+}
+
+# Everything this module puts in the instance waits for its address to resolve where Terraform runs.
+action "local_command" "secrets_manager_wait" {
+  config {
+    command   = "bash"
+    arguments = ["${path.module}/scripts/secrets-manager-wait.sh"]
+
+    environment = {
+      SM_HOST = "${caller.guid}.${var.secrets_manager_service_endpoints == "private" ? "private." : ""}${var.region}.secrets-manager.appdomain.cloud"
+    }
+  }
 }
