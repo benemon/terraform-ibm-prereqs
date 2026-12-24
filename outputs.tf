@@ -134,6 +134,11 @@ output "tfe_database_password_secret_crn" {
   value       = try(ibm_sm_arbitrary_secret.tfe_database_password[0].crn, null)
 }
 
+output "tfe_database_user_password_secret_crn" {
+  description = "CRN of TFE database user password Secrets Manager secret."
+  value       = try(ibm_sm_arbitrary_secret.tfe_database_user_password[0].crn, null)
+}
+
 output "tfe_redis_password_secret_crn" {
   description = "CRN of TFE Redis password Secrets Manager secret."
   value       = try(ibm_sm_arbitrary_secret.tfe_redis_password[0].crn, null)

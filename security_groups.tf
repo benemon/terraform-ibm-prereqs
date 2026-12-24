@@ -10,6 +10,7 @@ locals {
   security_group_roles = toset(concat(
     local.vault_secrets_exist ? ["vault", "vault-lb"] : [],
     local.boundary_secrets_exist ? ["boundary-controller", "boundary-api-lb", "boundary-ingress-worker", "boundary-egress-worker"] : [],
+    local.tfe_secrets_exist ? ["tfe", "tfe-lb"] : [],
   ))
 }
 

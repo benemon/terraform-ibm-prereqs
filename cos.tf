@@ -5,8 +5,9 @@
 # Object Storage Instance
 #------------------------------------------------------------------------------
 locals {
-  create_cos_instance = var.create_snapshot_bucket && var.cos_instance_id == null
-  cos_instance_crn    = var.create_snapshot_bucket ? (local.create_cos_instance ? ibm_resource_instance.cos[0].id : var.cos_instance_id) : null
+  cos_required        = var.create_snapshot_bucket || local.tfe_secrets_exist
+  create_cos_instance = local.cos_required && var.cos_instance_id == null
+  cos_instance_crn    = local.cos_required ? (local.create_cos_instance ? ibm_resource_instance.cos[0].id : var.cos_instance_id) : null
   # The service instance GUID is the eighth segment of its CRN.
   cos_instance_guid = var.create_snapshot_bucket ? split(":", local.cos_instance_crn)[7] : null
 }

@@ -144,6 +144,13 @@ variable "tfe_database_password_secret_value" {
   sensitive   = true
 }
 
+variable "tfe_database_user_password_secret_value" {
+  type        = string
+  description = "Value of TFE database user password to create as Secrets Manager secret."
+  default     = null
+  sensitive   = true
+}
+
 variable "tfe_redis_password_secret_value" {
   type        = string
   description = "Value of TFE Redis password to create as Secrets Manager secret."

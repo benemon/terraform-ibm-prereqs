@@ -42,14 +42,15 @@ module "prereqs" {
   kms_key_rotation_interval_month = var.kms_key_rotation_interval_month
 
   # --- Secrets Manager Prereq Secrets --- #
-  tfe_license_secret_value             = var.tfe_license_secret_value
-  tfe_encryption_password_secret_value = var.tfe_encryption_password_secret_value
-  tfe_database_password_secret_value   = var.tfe_database_password_secret_value
-  tfe_redis_password_secret_value      = var.tfe_redis_password_secret_value
-  tfe_tls_cert_pem                     = var.tfe_tls_cert_pem
-  tfe_tls_privkey_pem                  = var.tfe_tls_privkey_pem
-  tfe_tls_ca_bundle_pem                = var.tfe_tls_ca_bundle_pem
-  tfe_tls_public_cert_common_name      = var.tfe_tls_public_cert_common_name
+  tfe_license_secret_value                = var.tfe_license_secret_value
+  tfe_encryption_password_secret_value    = var.tfe_encryption_password_secret_value
+  tfe_database_password_secret_value      = var.tfe_database_password_secret_value
+  tfe_database_user_password_secret_value = var.tfe_database_user_password_secret_value
+  tfe_redis_password_secret_value         = var.tfe_redis_password_secret_value
+  tfe_tls_cert_pem                        = var.tfe_tls_cert_pem
+  tfe_tls_privkey_pem                     = var.tfe_tls_privkey_pem
+  tfe_tls_ca_bundle_pem                   = var.tfe_tls_ca_bundle_pem
+  tfe_tls_public_cert_common_name         = var.tfe_tls_public_cert_common_name
 
   # --- Cloud Logs --- #
   create_cloud_logs_instance = var.create_cloud_logs_instance

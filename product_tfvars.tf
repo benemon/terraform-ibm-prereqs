@@ -68,6 +68,32 @@ locals {
       cis_instance_crn                       = local.cis_instance_crn
       cis_domain_id                          = local.tfvars_cis_domain_id
     } : null
+    "tfe" = local.tfe_secrets_exist ? {
+      region                             = var.region
+      resource_group_id                  = var.resource_group_id
+      resource_tags                      = var.common_tags
+      vpc_id                             = local.vpc_id
+      tfe_subnet_ids                     = local.tfvars_node_subnet_ids
+      lb_subnet_ids                      = local.tfvars_lb_subnet_ids
+      tfe_security_group_id              = try(local.tfvars_sg["tfe"], null)
+      lb_security_group_id               = try(local.tfvars_sg["tfe-lb"], null)
+      sg_allow_ingress_vm_ssh            = local.tfvars_bastion_sg_ids
+      sg_allow_ingress_tfe_443           = local.tfvars_bastion_sg_ids
+      sm_tfe_license_crn                 = try(ibm_sm_arbitrary_secret.tfe_license[0].crn, null)
+      sm_tfe_encryption_password_crn     = try(ibm_sm_arbitrary_secret.tfe_encryption_password[0].crn, null)
+      sm_tfe_database_admin_password_crn = try(ibm_sm_arbitrary_secret.tfe_database_password[0].crn, null)
+      sm_tfe_database_user_password_crn  = try(ibm_sm_arbitrary_secret.tfe_database_user_password[0].crn, null)
+      sm_tfe_redis_password_crn          = try(ibm_sm_arbitrary_secret.tfe_redis_password[0].crn, null)
+      sm_tfe_tls_crn                     = try(ibm_sm_public_certificate.tfe_tls[0].crn, ibm_sm_imported_certificate.tfe_tls[0].crn, null)
+      sm_tfe_secret_group_id             = try(ibm_sm_secret_group.tfe[0].secret_group_id, null)
+      key_protect_instance_guid          = local.key_protect_instance_guid
+      vm_ssh_key_ids                     = local.tfvars_ssh_key_ids
+      vm_volume_encryption_key_crn       = local.kms_key_crn
+      cloud_logs_instance_crn            = local.tfvars_cloud_logs_crn
+      cos_instance_crn                   = local.cos_instance_crn
+      cis_instance_crn                   = local.cis_instance_crn
+      cis_domain_id                      = local.tfvars_cis_domain_id
+    } : null
     "boundary-ingress-worker" = local.boundary_secrets_exist ? {
       resource_group_id              = var.resource_group_id
       vpc_id                         = local.vpc_id

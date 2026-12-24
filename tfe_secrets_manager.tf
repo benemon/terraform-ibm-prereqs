@@ -14,6 +14,46 @@ resource "ibm_sm_secret_group" "tfe" {
 
 }
 
+locals {
+  tfe_database_passwords_generated = local.tfe_secrets_exist ? setsubtract(
+    ["admin", "user"],
+    concat(
+      nonsensitive(var.tfe_database_password_secret_value != null) ? ["admin"] : [],
+      nonsensitive(var.tfe_database_user_password_secret_value != null) ? ["user"] : [],
+    )
+  ) : []
+}
+
+resource "random_password" "tfe_database" {
+  for_each = local.tfe_database_passwords_generated
+
+  length      = 32
+  special     = false
+  min_upper   = 2
+  min_lower   = 2
+  min_numeric = 2
+}
+
+resource "random_password" "tfe_encryption" {
+  count = local.tfe_secrets_exist && var.tfe_encryption_password_secret_value == null ? 1 : 0
+
+  length      = 32
+  special     = false
+  min_upper   = 2
+  min_lower   = 2
+  min_numeric = 2
+}
+
+resource "random_password" "tfe_redis" {
+  count = local.tfe_secrets_exist && var.tfe_redis_password_secret_value == null ? 1 : 0
+
+  length      = 32
+  special     = false
+  min_upper   = 2
+  min_lower   = 2
+  min_numeric = 2
+}
+
 #------------------------------------------------------------------------------
 # License
 #------------------------------------------------------------------------------
@@ -32,42 +72,53 @@ resource "ibm_sm_arbitrary_secret" "tfe_license" {
 # Encryption Password
 #------------------------------------------------------------------------------
 resource "ibm_sm_arbitrary_secret" "tfe_encryption_password" {
-  count = nonsensitive(var.tfe_encryption_password_secret_value != null) ? 1 : 0
+  count = local.tfe_secrets_exist ? 1 : 0
 
   instance_id     = local.secrets_manager_instance_guid
   region          = var.region
   secret_group_id = ibm_sm_secret_group.tfe[0].secret_group_id
   name            = "${var.friendly_name_prefix}-${var.tfe_encryption_password_secret_name}"
   description     = "String value of TFE encryption password."
-  payload         = var.tfe_encryption_password_secret_value
+  payload         = var.tfe_encryption_password_secret_value != null ? var.tfe_encryption_password_secret_value : random_password.tfe_encryption[0].result
 }
 
 #------------------------------------------------------------------------------
 # Database Password
 #------------------------------------------------------------------------------
 resource "ibm_sm_arbitrary_secret" "tfe_database_password" {
-  count = nonsensitive(var.tfe_database_password_secret_value != null) ? 1 : 0
+  count = local.tfe_secrets_exist ? 1 : 0
 
   instance_id     = local.secrets_manager_instance_guid
   region          = var.region
   secret_group_id = ibm_sm_secret_group.tfe[0].secret_group_id
   name            = "${var.friendly_name_prefix}-${var.tfe_database_password_secret_name}"
   description     = "String value of TFE database password."
-  payload         = var.tfe_database_password_secret_value
+  payload         = contains(local.tfe_database_passwords_generated, "admin") ? random_password.tfe_database["admin"].result : var.tfe_database_password_secret_value
+}
+
+resource "ibm_sm_arbitrary_secret" "tfe_database_user_password" {
+  count = local.tfe_secrets_exist ? 1 : 0
+
+  instance_id     = local.secrets_manager_instance_guid
+  region          = var.region
+  secret_group_id = ibm_sm_secret_group.tfe[0].secret_group_id
+  name            = "${var.friendly_name_prefix}-${var.tfe_database_user_password_secret_name}"
+  description     = "String value of TFE database user password."
+  payload         = contains(local.tfe_database_passwords_generated, "user") ? random_password.tfe_database["user"].result : var.tfe_database_user_password_secret_value
 }
 
 #------------------------------------------------------------------------------
 # Redis Password
 #------------------------------------------------------------------------------
 resource "ibm_sm_arbitrary_secret" "tfe_redis_password" {
-  count = nonsensitive(var.tfe_redis_password_secret_value != null) ? 1 : 0
+  count = local.tfe_secrets_exist ? 1 : 0
 
   instance_id     = local.secrets_manager_instance_guid
   region          = var.region
   secret_group_id = ibm_sm_secret_group.tfe[0].secret_group_id
   name            = "${var.friendly_name_prefix}-${var.tfe_redis_password_secret_name}"
   description     = "String value of TFE Redis password."
-  payload         = var.tfe_redis_password_secret_value
+  payload         = var.tfe_redis_password_secret_value != null ? var.tfe_redis_password_secret_value : random_password.tfe_redis[0].result
 }
 
 #------------------------------------------------------------------------------

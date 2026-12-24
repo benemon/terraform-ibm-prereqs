@@ -138,7 +138,7 @@ With subnets of your own, leave `subnet_cidrs` empty and pass your subnet IDs to
 
 ### Security groups for the products
 
-For each product it holds secrets for, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's load balancer admits the Boundary egress workers, and the Boundary controllers admit the ingress workers.
+For each product it holds secrets for, including TFE, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's load balancer admits the Boundary egress workers, and the Boundary controllers admit the ingress workers.
 
 ### Inputs for the product modules
 
@@ -148,6 +148,7 @@ Set `tfvars_output_directory` to an existing directory and the module writes one
 |------|-----|
 | `vault.auto.tfvars` | `terraform-ibm-vault-enterprise-hvd` |
 | `boundary-controller.auto.tfvars` | `terraform-ibm-boundary-enterprise-controller-hvd` |
+| `tfe.auto.tfvars` | `terraform-ibm-terraform-enterprise-hvd` |
 | `boundary-ingress-worker.auto.tfvars` | `terraform-ibm-boundary-enterprise-worker-hvd`, for workers that clients reach |
 | `boundary-egress-worker.auto.tfvars` | `terraform-ibm-boundary-enterprise-worker-hvd`, for workers that reach the targets |
 
@@ -268,6 +269,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_sm_arbitrary_secret.nomad_gossip_encryption_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.nomad_license](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_database_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
+| [ibm_sm_arbitrary_secret.tfe_database_user_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_encryption_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_license](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.tfe_redis_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
@@ -297,6 +299,9 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [local_sensitive_file.tls_privkey](https://registry.terraform.io/providers/hashicorp/local/latest/docs/resources/sensitive_file) | resource |
 | [random_password.boundary_database](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [random_password.key_protect_dedicated](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
+| [random_password.tfe_database](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
+| [random_password.tfe_encryption](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
+| [random_password.tfe_redis](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [random_password.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [terraform_data.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 | [tls_cert_request.server](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/cert_request) | resource |
@@ -387,6 +392,8 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_subnet_cidrs"></a> [subnet\_cidrs](#input\_subnet\_cidrs) | List of subnet CIDR ranges to create in VPC. Subnets are placed in zones in order, and each must be within the address prefix of its zone. In an existing VPC, each must also be clear of its existing subnets. | `list(string)` | `[]` | no |
 | <a name="input_tfe_database_password_secret_name"></a> [tfe\_database\_password\_secret\_name](#input\_tfe\_database\_password\_secret\_name) | Name of Secrets Manager secret for TFE database password. | `string` | `"tfe-database-password"` | no |
 | <a name="input_tfe_database_password_secret_value"></a> [tfe\_database\_password\_secret\_value](#input\_tfe\_database\_password\_secret\_value) | Value of TFE database password to create as Secrets Manager secret. | `string` | `null` | no |
+| <a name="input_tfe_database_user_password_secret_name"></a> [tfe\_database\_user\_password\_secret\_name](#input\_tfe\_database\_user\_password\_secret\_name) | Name of Secrets Manager secret for TFE database user password. | `string` | `"tfe-database-user-password"` | no |
+| <a name="input_tfe_database_user_password_secret_value"></a> [tfe\_database\_user\_password\_secret\_value](#input\_tfe\_database\_user\_password\_secret\_value) | Value of TFE database user password to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_tfe_encryption_password_secret_name"></a> [tfe\_encryption\_password\_secret\_name](#input\_tfe\_encryption\_password\_secret\_name) | Name of Secrets Manager secret for TFE encryption password. | `string` | `"tfe-encryption-password"` | no |
 | <a name="input_tfe_encryption_password_secret_value"></a> [tfe\_encryption\_password\_secret\_value](#input\_tfe\_encryption\_password\_secret\_value) | Value of TFE encryption password to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_tfe_license_secret_name"></a> [tfe\_license\_secret\_name](#input\_tfe\_license\_secret\_name) | Name of Secrets Manager secret for TFE license. | `string` | `"tfe-license"` | no |
@@ -451,6 +458,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_subnet_ids"></a> [subnet\_ids](#output\_subnet\_ids) | Subnet IDs, in the order of `subnet_cidrs`. |
 | <a name="output_subnet_zones"></a> [subnet\_zones](#output\_subnet\_zones) | Zones of the subnets, in the order of `subnet_cidrs`. |
 | <a name="output_tfe_database_password_secret_crn"></a> [tfe\_database\_password\_secret\_crn](#output\_tfe\_database\_password\_secret\_crn) | CRN of TFE database password Secrets Manager secret. |
+| <a name="output_tfe_database_user_password_secret_crn"></a> [tfe\_database\_user\_password\_secret\_crn](#output\_tfe\_database\_user\_password\_secret\_crn) | CRN of TFE database user password Secrets Manager secret. |
 | <a name="output_tfe_encryption_password_secret_crn"></a> [tfe\_encryption\_password\_secret\_crn](#output\_tfe\_encryption\_password\_secret\_crn) | CRN of TFE encryption password Secrets Manager secret. |
 | <a name="output_tfe_license_secret_crn"></a> [tfe\_license\_secret\_crn](#output\_tfe\_license\_secret\_crn) | CRN of TFE license Secrets Manager secret. |
 | <a name="output_tfe_redis_password_secret_crn"></a> [tfe\_redis\_password\_secret\_crn](#output\_tfe\_redis\_password\_secret\_crn) | CRN of TFE Redis password Secrets Manager secret. |

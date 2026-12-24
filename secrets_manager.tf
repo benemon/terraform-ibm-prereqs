@@ -9,6 +9,7 @@ locals {
     var.tfe_license_secret_value != null,
     var.tfe_encryption_password_secret_value != null,
     var.tfe_database_password_secret_value != null,
+    var.tfe_database_user_password_secret_value != null,
     var.tfe_redis_password_secret_value != null,
     var.tfe_tls_cert_pem != null,
     var.tfe_tls_public_cert_common_name != null,

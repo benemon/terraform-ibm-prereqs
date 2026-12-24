@@ -66,6 +66,11 @@ output "tfe_database_password_secret_crn" {
   value       = module.prereqs.tfe_database_password_secret_crn
 }
 
+output "tfe_database_user_password_secret_crn" {
+  description = "CRN of TFE database user password Secrets Manager secret."
+  value       = module.prereqs.tfe_database_user_password_secret_crn
+}
+
 output "tfe_redis_password_secret_crn" {
   description = "CRN of TFE Redis password Secrets Manager secret."
   value       = module.prereqs.tfe_redis_password_secret_crn

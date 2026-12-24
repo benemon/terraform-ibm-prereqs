@@ -187,6 +187,7 @@ variable "key_protect_instance_guid" {
     condition     = var.create_vault_seal_keystore ? var.key_protect_instance_guid == null : true
     error_message = "`key_protect_instance_guid` must be `null` when `create_vault_seal_keystore` is `true`: the root key is created in the Key Protect Dedicated instance."
   }
+
 }
 
 variable "kms_key_name" {
@@ -319,6 +320,7 @@ variable "tfe_license_secret_value" {
   description = "Raw contents of the TFE license file to create as Secrets Manager secret."
   default     = null
   sensitive   = true
+
 }
 
 variable "tfe_encryption_password_secret_name" {
@@ -345,6 +347,39 @@ variable "tfe_database_password_secret_value" {
   description = "Value of TFE database password to create as Secrets Manager secret."
   default     = null
   sensitive   = true
+
+  validation {
+    condition = var.tfe_database_password_secret_value == null ? true : (
+      can(regex("^[A-Za-z0-9][A-Za-z0-9_-]{14,31}$", var.tfe_database_password_secret_value)) &&
+      can(regex("[0-9]", var.tfe_database_password_secret_value)) &&
+      can(regex("[A-Z]", var.tfe_database_password_secret_value)) &&
+      can(regex("[a-z]", var.tfe_database_password_secret_value))
+    )
+    error_message = "Password must be 15 to 32 characters, begin with a letter or number, contain upper and lower case letters and a number, and use no special characters other than `-` and `_`."
+  }
+}
+
+variable "tfe_database_user_password_secret_name" {
+  type        = string
+  description = "Name of Secrets Manager secret for TFE database user password."
+  default     = "tfe-database-user-password"
+}
+
+variable "tfe_database_user_password_secret_value" {
+  type        = string
+  description = "Value of TFE database user password to create as Secrets Manager secret."
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition = var.tfe_database_user_password_secret_value == null ? true : (
+      can(regex("^[A-Za-z0-9][A-Za-z0-9_-]{14,31}$", var.tfe_database_user_password_secret_value)) &&
+      can(regex("[0-9]", var.tfe_database_user_password_secret_value)) &&
+      can(regex("[A-Z]", var.tfe_database_user_password_secret_value)) &&
+      can(regex("[a-z]", var.tfe_database_user_password_secret_value))
+    )
+    error_message = "Password must be 15 to 32 characters, begin with a letter or number, contain upper and lower case letters and a number, and use no special characters other than `-` and `_`."
+  }
 }
 
 variable "tfe_redis_password_secret_name" {
@@ -389,6 +424,12 @@ variable "tfe_tls_privkey_pem" {
   description = "TFE TLS private key in PEM format, stored with the TFE TLS certificate."
   default     = null
   sensitive   = true
+
+  validation {
+    condition     = var.tfe_tls_cert_pem == null || var.tfe_tls_privkey_pem != null
+    error_message = "Set `tfe_tls_privkey_pem` with an imported TFE TLS certificate."
+  }
+
 }
 
 variable "tfe_tls_ca_bundle_pem" {
@@ -682,6 +723,7 @@ variable "cloud_logs_instance_crn" {
     condition     = !(var.create_cloud_logs_instance && var.cloud_logs_instance_crn != null)
     error_message = "`cloud_logs_instance_crn` must be `null` when `create_cloud_logs_instance` is `true`."
   }
+
 }
 
 variable "cloud_logs_instance_name" {

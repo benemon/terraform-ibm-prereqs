@@ -7,7 +7,7 @@ resource_group_id    = "<resource_group_id>"
 # --- Networking --- #
 create_vpc                     = <true>
 vpc_address_prefix_cidrs       = ["10.0.0.0/20", "10.0.16.0/20", "10.0.32.0/20"]
-subnet_cidrs                   = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24"]
+subnet_cidrs                   = ["10.0.1.0/24", "10.0.17.0/24", "10.0.33.0/24", "10.0.2.0/24", "10.0.18.0/24", "10.0.34.0/24"]
 create_bastion                 = <true>
 vsi_host_distribution          = "<rhel>"
 bastion_cidr_allow_ingress_ssh = ["<192.168.1.0/24>"]
@@ -24,7 +24,8 @@ kms_key_rotation_interval_month = <3>
 # --- Secrets Manager Prereq Secrets --- #
 tfe_license_secret_value             = "<iamafaketfelicense>"
 tfe_encryption_password_secret_value = "<iamafaketfeencryptionpassword>"
-tfe_database_password_secret_value   = "<iamafaketfedatabasepassword>"
+tfe_database_password_secret_value      = "<iamafaketfedatabasepassword>"
+# tfe_database_user_password_secret_value = "<iamafaketfedatabaseuserpassword>" # generated when not set
 tfe_redis_password_secret_value      = "<iamafaketferedispassword>"
 tfe_tls_cert_pem                     = "<tfe tls cert pem contents>"
 tfe_tls_privkey_pem                  = "<tfe tls privkey pem contents>"

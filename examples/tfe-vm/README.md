@@ -2,7 +2,7 @@
 
 This example uses the module to deploy the prerequisite infrastructure for Terraform Enterprise on virtual servers on IBM Cloud, as part of the HashiCorp Validated Design. Run it locally: copy `terraform.tfvars.example` to `terraform.tfvars`, set the values, then run `terraform init` and `terraform apply`.
 
-After the resources are deployed, use the [terraform-ibm-terraform-enterprise-hvd](https://github.com/hashicorp/terraform-ibm-terraform-enterprise-hvd) module to install TFE, passing it the outputs of this example.
+After apply, the module writes `tfe.auto.tfvars` with the network IDs, shared services, generated secret CRNs, secret group ID and TFE security group IDs. Use that file from the [terraform-ibm-terraform-enterprise-hvd](https://github.com/hashicorp/terraform-ibm-terraform-enterprise-hvd) module directory to install TFE.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -44,6 +44,7 @@ After the resources are deployed, use the [terraform-ibm-terraform-enterprise-hv
 | <a name="input_ssh_public_key"></a> [ssh\_public\_key](#input\_ssh\_public\_key) | Public key material for VPC SSH key. | `string` | `null` | no |
 | <a name="input_subnet_cidrs"></a> [subnet\_cidrs](#input\_subnet\_cidrs) | List of subnet CIDR ranges to create in VPC. Subnets are placed in zones in order, and each must be within the address prefix of its zone. | `list(string)` | `[]` | no |
 | <a name="input_tfe_database_password_secret_value"></a> [tfe\_database\_password\_secret\_value](#input\_tfe\_database\_password\_secret\_value) | Value of TFE database password to create as Secrets Manager secret. | `string` | `null` | no |
+| <a name="input_tfe_database_user_password_secret_value"></a> [tfe\_database\_user\_password\_secret\_value](#input\_tfe\_database\_user\_password\_secret\_value) | Value of TFE database user password to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_tfe_encryption_password_secret_value"></a> [tfe\_encryption\_password\_secret\_value](#input\_tfe\_encryption\_password\_secret\_value) | Value of TFE encryption password to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_tfe_license_secret_value"></a> [tfe\_license\_secret\_value](#input\_tfe\_license\_secret\_value) | Raw contents of the TFE license file to create as Secrets Manager secret. | `string` | `null` | no |
 | <a name="input_tfe_redis_password_secret_value"></a> [tfe\_redis\_password\_secret\_value](#input\_tfe\_redis\_password\_secret\_value) | Value of TFE Redis password to create as Secrets Manager secret. | `string` | `null` | no |
@@ -72,6 +73,7 @@ After the resources are deployed, use the [terraform-ibm-terraform-enterprise-hv
 | <a name="output_subnet_ids"></a> [subnet\_ids](#output\_subnet\_ids) | Subnet IDs, in the order of `subnet_cidrs`. |
 | <a name="output_subnet_zones"></a> [subnet\_zones](#output\_subnet\_zones) | Zones of the subnets, in the order of `subnet_cidrs`. |
 | <a name="output_tfe_database_password_secret_crn"></a> [tfe\_database\_password\_secret\_crn](#output\_tfe\_database\_password\_secret\_crn) | CRN of TFE database password Secrets Manager secret. |
+| <a name="output_tfe_database_user_password_secret_crn"></a> [tfe\_database\_user\_password\_secret\_crn](#output\_tfe\_database\_user\_password\_secret\_crn) | CRN of TFE database user password Secrets Manager secret. |
 | <a name="output_tfe_encryption_password_secret_crn"></a> [tfe\_encryption\_password\_secret\_crn](#output\_tfe\_encryption\_password\_secret\_crn) | CRN of TFE encryption password Secrets Manager secret. |
 | <a name="output_tfe_license_secret_crn"></a> [tfe\_license\_secret\_crn](#output\_tfe\_license\_secret\_crn) | CRN of TFE license Secrets Manager secret. |
 | <a name="output_tfe_redis_password_secret_crn"></a> [tfe\_redis\_password\_secret\_crn](#output\_tfe\_redis\_password\_secret\_crn) | CRN of TFE Redis password Secrets Manager secret. |
