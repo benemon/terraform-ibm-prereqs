@@ -100,6 +100,7 @@ locals {
       worker_subnet_ids              = local.tfvars_node_subnet_ids
       worker_security_group_id       = try(local.tfvars_sg["boundary-ingress-worker"], null)
       worker_is_internal             = false
+      publish_worker_addresses       = true
       sg_allow_ingress_boundary_9202 = try([local.tfvars_sg["boundary-egress-worker"]], null)
       sg_allow_ingress_vm_ssh        = local.tfvars_bastion_sg_ids
       sm_instance_guid               = local.secrets_manager_instance_guid
@@ -108,16 +109,16 @@ locals {
       cloud_logs_instance_crn        = local.tfvars_cloud_logs_crn
     } : null
     "boundary-egress-worker" = local.boundary_secrets_exist ? {
-      resource_group_id         = var.resource_group_id
-      vpc_id                    = local.vpc_id
-      worker_subnet_ids         = local.tfvars_node_subnet_ids
-      worker_security_group_id  = try(local.tfvars_sg["boundary-egress-worker"], null)
-      boundary_upstream_port    = 9202
-      sg_allow_ingress_vm_ssh   = local.tfvars_bastion_sg_ids
-      sm_instance_guid          = local.secrets_manager_instance_guid
-      sm_worker_secret_group_id = try(ibm_sm_secret_group.boundary_worker[0].secret_group_id, null)
-      vm_ssh_key_ids            = local.tfvars_ssh_key_ids
-      cloud_logs_instance_crn   = local.tfvars_cloud_logs_crn
+      resource_group_id                      = var.resource_group_id
+      vpc_id                                 = local.vpc_id
+      worker_subnet_ids                      = local.tfvars_node_subnet_ids
+      worker_security_group_id               = try(local.tfvars_sg["boundary-egress-worker"], null)
+      boundary_upstream_from_ingress_workers = true
+      sg_allow_ingress_vm_ssh                = local.tfvars_bastion_sg_ids
+      sm_instance_guid                       = local.secrets_manager_instance_guid
+      sm_worker_secret_group_id              = try(ibm_sm_secret_group.boundary_worker[0].secret_group_id, null)
+      vm_ssh_key_ids                         = local.tfvars_ssh_key_ids
+      cloud_logs_instance_crn                = local.tfvars_cloud_logs_crn
     } : null
   }
 }

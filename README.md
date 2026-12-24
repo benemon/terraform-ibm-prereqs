@@ -154,7 +154,7 @@ Set `tfvars_output_directory` to an existing directory and the module writes one
 
 Each file sets the inputs of that module that this module creates, under the module's own input names: the VPC and subnets, the product's own security groups and the groups it admits, secret references, key and log instances, and the SSH key. Copy it beside the product's configuration, where Terraform loads it without being told to, and set the remaining inputs in `terraform.tfvars`. The files hold identifiers, never a secret's value.
 
-The subnet inputs are written when there are two subnets a zone: the first of each zone for the nodes and the second for the load balancers. The Boundary workers need nothing from the controller module's outputs: both modules are given the worker secret group this module creates, where the controller module leaves the workers' settings. An egress worker's upstream, the ingress workers' addresses, is set by hand.
+The subnet inputs are written when there are two subnets a zone: the first of each zone for the nodes and the second for the load balancers. The Boundary workers need nothing from the controller module's outputs: both modules are given the worker secret group this module creates, where the controller module leaves the workers' settings. The ingress workers' deployment leaves their addresses there too, and the egress workers' deployment reads them: deploy the controllers, then the ingress workers, then the egress workers.
 
 ### Secrets
 
