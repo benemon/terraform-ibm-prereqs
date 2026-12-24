@@ -138,7 +138,7 @@ With subnets of your own, leave `subnet_cidrs` empty and pass your subnet IDs to
 
 ### Security groups for the products
 
-For each product it holds secrets for, including TFE, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's load balancer admits the Boundary egress workers, and the Boundary controllers admit the ingress workers.
+For each product it holds secrets for, including TFE, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's and TFE's load balancers admit the Boundary egress workers, and the Boundary controllers admit the ingress workers.
 
 ### Inputs for the product modules
 
