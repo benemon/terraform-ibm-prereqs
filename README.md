@@ -157,7 +157,7 @@ With subnets of your own, leave `subnet_cidrs` empty and pass your subnet IDs to
 
 ### Security groups for the products
 
-For each product it holds secrets for, including TFE, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's and TFE's load balancers admit the Boundary egress workers, and the Boundary controllers admit the ingress workers.
+For each product it holds secrets for, including TFE, the module creates one empty security group for each of the product's roles, and outputs them as `product_security_group_ids`. The product modules take their own group's ID and add their rules to it. Because the groups exist before any product is deployed, a product's rules can name another product's group from the start: Vault's and TFE's load balancers admit the Boundary egress workers, Vault's admits the TFE instances, and the Boundary controllers admit the ingress workers.
 
 ### Inputs for the product modules
 
@@ -480,7 +480,9 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_nomad_license_secret_crn"></a> [nomad\_license\_secret\_crn](#output\_nomad\_license\_secret\_crn) | CRN of Nomad license Secrets Manager secret. |
 | <a name="output_nomad_tls_secret_crn"></a> [nomad\_tls\_secret\_crn](#output\_nomad\_tls\_secret\_crn) | CRN of Nomad TLS Secrets Manager imported certificate secret. |
 | <a name="output_oidc_client_secret_crn"></a> [oidc\_client\_secret\_crn](#output\_oidc\_client\_secret\_crn) | CRN of the secret holding the OIDC client secret, for the bootstrap modules of Boundary and Vault. |
+| <a name="output_oidc_secret_group_id"></a> [oidc\_secret\_group\_id](#output\_oidc\_secret\_group\_id) | ID of the secret group holding the OIDC client secret. |
 | <a name="output_product_security_group_ids"></a> [product\_security\_group\_ids](#output\_product\_security\_group\_ids) | Map of the security groups created for the products to their IDs, keyed by role: `vault`, `vault-lb`, `boundary-controller`, `boundary-api-lb`, `boundary-ingress-worker`, `boundary-egress-worker`. Each product module adds its rules to its own. |
+| <a name="output_public_gateway_addresses"></a> [public\_gateway\_addresses](#output\_public\_gateway\_addresses) | Addresses that instances in the subnets reach the internet from, when this module creates the public gateways. A public load balancer admits them for the VPC's own instances to reach it. |
 | <a name="output_public_gateway_ids"></a> [public\_gateway\_ids](#output\_public\_gateway\_ids) | IDs of the public gateways the subnets are attached to, in zone order. |
 | <a name="output_secrets_manager_instance_guid"></a> [secrets\_manager\_instance\_guid](#output\_secrets\_manager\_instance\_guid) | GUID of the Secrets Manager instance holding the secrets. |
 | <a name="output_snapshot_bucket_crn"></a> [snapshot\_bucket\_crn](#output\_snapshot\_bucket\_crn) | CRN of the Object Storage bucket for snapshots. |

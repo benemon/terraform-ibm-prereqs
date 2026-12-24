@@ -19,6 +19,11 @@ output "subnet_zones" {
   value       = ibm_is_subnet.main[*].zone
 }
 
+output "public_gateway_addresses" {
+  description = "Addresses that instances in the subnets reach the internet from, when this module creates the public gateways. A public load balancer admits them for the VPC's own instances to reach it."
+  value       = ibm_is_public_gateway.main[*].floating_ip.address
+}
+
 output "public_gateway_ids" {
   description = "IDs of the public gateways the subnets are attached to, in zone order."
   value       = local.public_gateway_ids
@@ -265,6 +270,11 @@ output "cloud_logs_instance_crn" {
 #------------------------------------------------------------------------------
 # OIDC
 #------------------------------------------------------------------------------
+output "oidc_secret_group_id" {
+  description = "ID of the secret group holding the OIDC client secret."
+  value       = try(ibm_sm_secret_group.oidc[0].secret_group_id, null)
+}
+
 output "oidc_client_secret_crn" {
   description = "CRN of the secret holding the OIDC client secret, for the bootstrap modules of Boundary and Vault."
   value       = try(ibm_sm_arbitrary_secret.oidc_client_secret[0].crn, null)

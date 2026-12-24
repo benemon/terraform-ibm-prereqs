@@ -18,6 +18,10 @@ locals {
   tfvars_dns_zone_id       = try(ibm_dns_zone.this[0].zone_id, null)
   tfvars_sg                = { for role, group in ibm_is_security_group.product : role => group.id }
   tfvars_bastion_sg        = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : []
+  # Vault is reached by the bastion, by Boundary's egress workers, and by Terraform Enterprise's runs, which
+  # configure it.
+  tfvars_vault_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "tfe"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
+  tfvars_vault_lb_clients    = length(local.tfvars_vault_lb_client_ids) > 0 ? local.tfvars_vault_lb_client_ids : null
 
   # Each map is keyed by the product module's own input names.
   product_tfvars = {
@@ -29,7 +33,7 @@ locals {
       net_vault_security_group_id        = try(local.tfvars_sg["vault"], null)
       net_lb_security_group_id           = try(local.tfvars_sg["vault-lb"], null)
       net_ingress_ssh_security_group_ids = local.tfvars_bastion_sg_ids
-      net_ingress_lb_security_group_ids  = try(concat(local.tfvars_bastion_sg, [local.tfvars_sg["boundary-egress-worker"]]), local.tfvars_bastion_sg_ids)
+      net_ingress_lb_security_group_ids  = local.tfvars_vault_lb_clients
       sm_vault_license_crn               = try(ibm_sm_arbitrary_secret.vault_license[0].crn, null)
       sm_vault_tls_crn                   = try(ibm_sm_public_certificate.vault_tls[0].crn, ibm_sm_imported_certificate.vault_tls[0].crn, null)
       sm_vault_secret_group_id           = try(ibm_sm_secret_group.vault[0].secret_group_id, null)
