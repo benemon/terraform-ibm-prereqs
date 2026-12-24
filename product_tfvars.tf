@@ -78,7 +78,7 @@ locals {
       tfe_security_group_id              = try(local.tfvars_sg["tfe"], null)
       lb_security_group_id               = try(local.tfvars_sg["tfe-lb"], null)
       sg_allow_ingress_vm_ssh            = local.tfvars_bastion_sg_ids
-      sg_allow_ingress_tfe_443           = local.tfvars_bastion_sg_ids
+      sg_allow_ingress_tfe_443           = try(concat(local.tfvars_bastion_sg, [local.tfvars_sg["boundary-egress-worker"]]), local.tfvars_bastion_sg_ids)
       sm_tfe_license_crn                 = try(ibm_sm_arbitrary_secret.tfe_license[0].crn, null)
       sm_tfe_encryption_password_crn     = try(ibm_sm_arbitrary_secret.tfe_encryption_password[0].crn, null)
       sm_tfe_database_admin_password_crn = try(ibm_sm_arbitrary_secret.tfe_database_password[0].crn, null)
