@@ -744,6 +744,26 @@ variable "cloud_logs_retention_days" {
 }
 
 #------------------------------------------------------------------------------
+# DNS Services
+#------------------------------------------------------------------------------
+variable "create_dns_zone" {
+  type        = bool
+  description = "Boolean to create a DNS Services instance and a private zone for the private names of the products, resolvable only in the VPC. A private zone hides a public domain of the same name from the VPC: a name that must resolve there, such as a public Boundary name, needs a record in the private zone too."
+  default     = false
+}
+
+variable "dns_zone_name" {
+  type        = string
+  description = "Name of the private zone to create. Required if `create_dns_zone` is `true`."
+  default     = null
+
+  validation {
+    condition     = var.create_dns_zone ? var.dns_zone_name != null : true
+    error_message = "Value must be set when `create_dns_zone` is `true`."
+  }
+}
+
+#------------------------------------------------------------------------------
 # Cloud Internet Services and public certificates
 #------------------------------------------------------------------------------
 variable "create_cis_domain" {

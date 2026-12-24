@@ -16,6 +16,7 @@ Every feature is off by default. Set the `create_*` inputs and secret values for
 | Vault seal | `create_vault_seal_keystore` | Key Protect Dedicated instance, PKCS #11 keystore, service ID and API key |
 | Snapshot bucket | `create_snapshot_bucket` | Object Storage instance and bucket |
 | Public domain | `create_cis_domain` | Cloud Internet Services instance and domain |
+| Private zone | `create_dns_zone` | DNS Services instance and a private zone the VPC resolves |
 | Public certificates | `create_public_certificate_configuration`, `*_tls_public_cert_common_name` | Secrets Manager certificate authority and DNS configurations, and one public certificate per product |
 | Log destination | `create_cloud_logs_instance`, or `cloud_logs_instance_crn` for an existing instance | Cloud Logs instance |
 | Nomad TLS | `create_nomad_tls_self_signed` | Self-signed CA and server certificate, stored as an imported certificate and written as PEM files to `./certs` |
@@ -47,6 +48,8 @@ When `create_vault_seal_keystore` is `true`, the root key for encryption at rest
 ## Public names and certificates
 
 `create_cis_domain` creates a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar, or delegated from the parent domain with one NS record for each. The name servers belong to the Cloud Internet Services instance, so the delegation is made once and holds for as long as the instance exists.
+
+`create_dns_zone` creates a private zone that only the VPC resolves, and the product tfvars files carry its IDs. Set a product's `create_<product>_dns_record` to put its name there and leave its public record off: people then reach the product through Boundary. A private zone hides a public domain of the same name from the VPC, so a public Boundary name needs both records.
 
 `create_public_certificate_configuration` configures Secrets Manager to order certificates from Let's Encrypt and to validate them through the domain. It needs the private key of a registered Let's Encrypt account in `lets_encrypt_private_key`; see [Preparing to order public certificates](https://cloud.ibm.com/docs/secrets-manager?topic=secrets-manager-prepare-order-certificates) for how to create one.
 
@@ -235,6 +238,8 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_cis.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/cis) | resource |
 | [ibm_cis_domain.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/cis_domain) | resource |
 | [ibm_cos_bucket.snapshot](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/cos_bucket) | resource |
+| [ibm_dns_permitted_network.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/dns_permitted_network) | resource |
+| [ibm_dns_zone.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/dns_zone) | resource |
 | [ibm_iam_authorization_policy.block_storage_kms](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
 | [ibm_iam_authorization_policy.cos_kms](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
 | [ibm_iam_authorization_policy.databases_kms](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/iam_authorization_policy) | resource |
@@ -259,6 +264,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [ibm_kms_key_policies.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/kms_key_policies) | resource |
 | [ibm_resource_instance.cloud_logs](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
 | [ibm_resource_instance.cos](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
+| [ibm_resource_instance.dns_services](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
 | [ibm_resource_instance.key_protect](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
 | [ibm_resource_instance.key_protect_dedicated](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
 | [ibm_resource_instance.secrets_manager](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_instance) | resource |
@@ -312,6 +318,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | [tls_self_signed_cert.nomad_ca](https://registry.terraform.io/providers/hashicorp/tls/latest/docs/resources/self_signed_cert) | resource |
 | [ibm_is_images.stock](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_images) | data source |
 | [ibm_is_subnet.bastion](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_subnet) | data source |
+| [ibm_is_vpc.dns](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_vpc) | data source |
 | [ibm_is_zones.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_zones) | data source |
 | [ibm_resource_instance.key_protect_dedicated](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/resource_instance) | data source |
 | [local_command.vault_seal_keystore](https://registry.terraform.io/providers/hashicorp/local/latest/docs/data-sources/command) | data source |
@@ -355,6 +362,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_create_bastion"></a> [create\_bastion](#input\_create\_bastion) | Boolean to create a bastion virtual server instance. | `bool` | `false` | no |
 | <a name="input_create_cis_domain"></a> [create\_cis\_domain](#input\_create\_cis\_domain) | Boolean to create a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar or delegated from the parent domain. | `bool` | `false` | no |
 | <a name="input_create_cloud_logs_instance"></a> [create\_cloud\_logs\_instance](#input\_create\_cloud\_logs\_instance) | Boolean to create a Cloud Logs instance to be used as a log forwarding destination. | `bool` | `false` | no |
+| <a name="input_create_dns_zone"></a> [create\_dns\_zone](#input\_create\_dns\_zone) | Boolean to create a DNS Services instance and a private zone for the private names of the products, resolvable only in the VPC. A private zone hides a public domain of the same name from the VPC: a name that must resolve there, such as a public Boundary name, needs a record in the private zone too. | `bool` | `false` | no |
 | <a name="input_create_kms_key"></a> [create\_kms\_key](#input\_create\_kms\_key) | Boolean to create a Key Protect root key. | `bool` | `false` | no |
 | <a name="input_create_nomad_tls_self_signed"></a> [create\_nomad\_tls\_self\_signed](#input\_create\_nomad\_tls\_self\_signed) | Boolean to create Nomad TLS certificates. | `bool` | `false` | no |
 | <a name="input_create_public_certificate_configuration"></a> [create\_public\_certificate\_configuration](#input\_create\_public\_certificate\_configuration) | Boolean to configure the Secrets Manager instance to order public certificates from Let's Encrypt, validated through Cloud Internet Services. Configure each Secrets Manager instance once. | `bool` | `false` | no |
@@ -363,6 +371,7 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="input_create_ssh_key"></a> [create\_ssh\_key](#input\_create\_ssh\_key) | Boolean to create a VPC SSH key. | `bool` | `false` | no |
 | <a name="input_create_vault_seal_keystore"></a> [create\_vault\_seal\_keystore](#input\_create\_vault\_seal\_keystore) | Boolean to create a PKCS #11 keystore for the Vault seal on a Key Protect Dedicated instance. Requires the `ibmcloud` CLI with the `key-protect` plug-in, `bash`, `jq` and `script` where Terraform runs. | `bool` | `false` | no |
 | <a name="input_create_vpc"></a> [create\_vpc](#input\_create\_vpc) | Boolean to create a VPC. | `bool` | `false` | no |
+| <a name="input_dns_zone_name"></a> [dns\_zone\_name](#input\_dns\_zone\_name) | Name of the private zone to create. Required if `create_dns_zone` is `true`. | `string` | `null` | no |
 | <a name="input_key_protect_dedicated_crypto_units"></a> [key\_protect\_dedicated\_crypto\_units](#input\_key\_protect\_dedicated\_crypto\_units) | Number of crypto units for the Key Protect Dedicated instance. Cannot be changed after creation. | `number` | `2` | no |
 | <a name="input_key_protect_dedicated_instance_guid"></a> [key\_protect\_dedicated\_instance\_guid](#input\_key\_protect\_dedicated\_instance\_guid) | GUID of existing, initialised Key Protect Dedicated instance to create the Vault seal keystore in. When `null`, a Key Protect Dedicated instance is created. For an existing instance, `key_protect_dedicated_key_directory` must hold the key files written when that instance was created. | `string` | `null` | no |
 | <a name="input_key_protect_dedicated_key_directory"></a> [key\_protect\_dedicated\_key\_directory](#input\_key\_protect\_dedicated\_key\_directory) | Path of a directory that persists between runs, where the administrator signature key and master key share files of the Key Protect Dedicated instance are written, or were written when an existing instance was created. Losing these files loses control of the crypto units. | `string` | `null` | no |
@@ -442,6 +451,8 @@ Outputs for the Vault module: `vault_seal_keystore_id`, `vault_seal_pkcs11_endpo
 | <a name="output_consul_license_secret_crn"></a> [consul\_license\_secret\_crn](#output\_consul\_license\_secret\_crn) | CRN of Consul license Secrets Manager secret. |
 | <a name="output_consul_tls_secret_crn"></a> [consul\_tls\_secret\_crn](#output\_consul\_tls\_secret\_crn) | CRN of Consul TLS Secrets Manager imported certificate secret. |
 | <a name="output_cos_instance_id"></a> [cos\_instance\_id](#output\_cos\_instance\_id) | CRN of the Object Storage instance holding the snapshot bucket. |
+| <a name="output_dns_services_instance_guid"></a> [dns\_services\_instance\_guid](#output\_dns\_services\_instance\_guid) | GUID of the DNS Services instance. |
+| <a name="output_dns_zone_id"></a> [dns\_zone\_id](#output\_dns\_zone\_id) | ID of the private zone. |
 | <a name="output_key_protect_dedicated_instance_guid"></a> [key\_protect\_dedicated\_instance\_guid](#output\_key\_protect\_dedicated\_instance\_guid) | GUID of the Key Protect Dedicated instance holding the Vault seal keystore. |
 | <a name="output_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#output\_key\_protect\_instance\_guid) | GUID of the Key Protect instance holding the root key. |
 | <a name="output_kms_key_crn"></a> [kms\_key\_crn](#output\_kms\_key\_crn) | CRN of the Key Protect root key. |

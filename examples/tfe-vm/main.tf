@@ -56,6 +56,8 @@ module "prereqs" {
   create_cloud_logs_instance = var.create_cloud_logs_instance
   cloud_logs_retention_days  = var.cloud_logs_retention_days
 
+  create_dns_zone                         = var.create_dns_zone
+  dns_zone_name                           = var.dns_zone_name
   create_cis_domain                       = var.create_cis_domain
   cis_domain_name                         = var.cis_domain_name
   cis_instance_crn                        = var.cis_instance_crn

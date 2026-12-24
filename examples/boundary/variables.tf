@@ -161,6 +161,18 @@ variable "boundary_tls_ca_bundle_pem" {
 #------------------------------------------------------------------------------
 # Cloud Internet Services and public certificates
 #------------------------------------------------------------------------------
+variable "create_dns_zone" {
+  type        = bool
+  description = "Boolean to create a DNS Services instance and a private zone for the private names of the products, resolvable only in the VPC."
+  default     = false
+}
+
+variable "dns_zone_name" {
+  type        = string
+  description = "Name of the private zone to create. Required if `create_dns_zone` is `true`."
+  default     = null
+}
+
 variable "create_cis_domain" {
   type        = bool
   description = "Boolean to create a Cloud Internet Services domain for the public names of the products. The domain is pending until its name servers, in the `cis_name_servers` output, are set at the registrar or delegated from the parent domain."

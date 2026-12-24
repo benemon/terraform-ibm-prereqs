@@ -263,6 +263,19 @@ output "cloud_logs_instance_crn" {
 }
 
 #------------------------------------------------------------------------------
+# DNS Services
+#------------------------------------------------------------------------------
+output "dns_services_instance_guid" {
+  description = "GUID of the DNS Services instance."
+  value       = try(ibm_resource_instance.dns_services[0].guid, null)
+}
+
+output "dns_zone_id" {
+  description = "ID of the private zone."
+  value       = try(ibm_dns_zone.this[0].zone_id, null)
+}
+
+#------------------------------------------------------------------------------
 # Cloud Internet Services
 #------------------------------------------------------------------------------
 output "cis_instance_crn" {

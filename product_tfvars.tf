@@ -6,16 +6,18 @@
 #------------------------------------------------------------------------------
 locals {
   # With two subnets a zone, the first of each zone hold the nodes and the second the load balancers.
-  tfvars_zone_count      = length(distinct(ibm_is_subnet.main[*].zone))
-  tfvars_split_subnets   = local.tfvars_zone_count > 0 && length(ibm_is_subnet.main) >= 2 * local.tfvars_zone_count
-  tfvars_node_subnet_ids = local.tfvars_split_subnets ? slice(ibm_is_subnet.main[*].id, 0, local.tfvars_zone_count) : null
-  tfvars_lb_subnet_ids   = local.tfvars_split_subnets ? slice(ibm_is_subnet.main[*].id, local.tfvars_zone_count, 2 * local.tfvars_zone_count) : null
-  tfvars_ssh_key_ids     = var.create_ssh_key ? [ibm_is_ssh_key.this[0].id] : null
-  tfvars_bastion_sg_ids  = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : null
-  tfvars_cloud_logs_crn  = local.cloud_logs_instance_crn
-  tfvars_cis_domain_id   = try(ibm_cis_domain.this[0].domain_id, null)
-  tfvars_sg              = { for role, group in ibm_is_security_group.product : role => group.id }
-  tfvars_bastion_sg      = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : []
+  tfvars_zone_count        = length(distinct(ibm_is_subnet.main[*].zone))
+  tfvars_split_subnets     = local.tfvars_zone_count > 0 && length(ibm_is_subnet.main) >= 2 * local.tfvars_zone_count
+  tfvars_node_subnet_ids   = local.tfvars_split_subnets ? slice(ibm_is_subnet.main[*].id, 0, local.tfvars_zone_count) : null
+  tfvars_lb_subnet_ids     = local.tfvars_split_subnets ? slice(ibm_is_subnet.main[*].id, local.tfvars_zone_count, 2 * local.tfvars_zone_count) : null
+  tfvars_ssh_key_ids       = var.create_ssh_key ? [ibm_is_ssh_key.this[0].id] : null
+  tfvars_bastion_sg_ids    = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : null
+  tfvars_cloud_logs_crn    = local.cloud_logs_instance_crn
+  tfvars_cis_domain_id     = try(ibm_cis_domain.this[0].domain_id, null)
+  tfvars_dns_instance_guid = try(ibm_resource_instance.dns_services[0].guid, null)
+  tfvars_dns_zone_id       = try(ibm_dns_zone.this[0].zone_id, null)
+  tfvars_sg                = { for role, group in ibm_is_security_group.product : role => group.id }
+  tfvars_bastion_sg        = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : []
 
   # Each map is keyed by the product module's own input names.
   product_tfvars = {
@@ -42,6 +44,8 @@ locals {
       snapshot_bucket_name               = try(ibm_cos_bucket.snapshot[0].bucket_name, null)
       cis_instance_crn                   = local.cis_instance_crn
       cis_domain_id                      = local.tfvars_cis_domain_id
+      dns_services_instance_guid         = local.tfvars_dns_instance_guid
+      dns_zone_id                        = local.tfvars_dns_zone_id
     } : null
     "boundary-controller" = local.boundary_secrets_exist ? {
       resource_group_id                      = var.resource_group_id
@@ -67,6 +71,8 @@ locals {
       cos_instance_crn                       = local.cos_instance_crn
       cis_instance_crn                       = local.cis_instance_crn
       cis_domain_id                          = local.tfvars_cis_domain_id
+      dns_services_instance_guid             = local.tfvars_dns_instance_guid
+      dns_zone_id                            = local.tfvars_dns_zone_id
     } : null
     "tfe" = local.tfe_secrets_exist ? {
       region                             = var.region
@@ -93,6 +99,8 @@ locals {
       cos_instance_crn                   = local.cos_instance_crn
       cis_instance_crn                   = local.cis_instance_crn
       cis_domain_id                      = local.tfvars_cis_domain_id
+      dns_services_instance_guid         = local.tfvars_dns_instance_guid
+      dns_zone_id                        = local.tfvars_dns_zone_id
     } : null
     "boundary-ingress-worker" = local.boundary_secrets_exist ? {
       resource_group_id              = var.resource_group_id
