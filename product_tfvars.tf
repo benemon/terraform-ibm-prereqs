@@ -22,6 +22,10 @@ locals {
   # configure it.
   tfvars_vault_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "tfe"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
   tfvars_vault_lb_clients    = length(local.tfvars_vault_lb_client_ids) > 0 ? local.tfvars_vault_lb_client_ids : null
+  # Terraform Enterprise is reached by the bastion, by Boundary's egress workers, and by Vault, which reads the
+  # keys that sign its runs' identity tokens.
+  tfvars_tfe_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "vault"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
+  tfvars_tfe_lb_clients    = length(local.tfvars_tfe_lb_client_ids) > 0 ? local.tfvars_tfe_lb_client_ids : null
 
   # Each map is keyed by the product module's own input names.
   product_tfvars = {
@@ -88,7 +92,7 @@ locals {
       tfe_security_group_id              = try(local.tfvars_sg["tfe"], null)
       lb_security_group_id               = try(local.tfvars_sg["tfe-lb"], null)
       sg_allow_ingress_vm_ssh            = local.tfvars_bastion_sg_ids
-      sg_allow_ingress_tfe_443           = try(concat(local.tfvars_bastion_sg, [local.tfvars_sg["boundary-egress-worker"]]), local.tfvars_bastion_sg_ids)
+      sg_allow_ingress_tfe_443           = local.tfvars_tfe_lb_clients
       sm_tfe_license_crn                 = try(ibm_sm_arbitrary_secret.tfe_license[0].crn, null)
       sm_tfe_encryption_password_crn     = try(ibm_sm_arbitrary_secret.tfe_encryption_password[0].crn, null)
       sm_tfe_database_admin_password_crn = try(ibm_sm_arbitrary_secret.tfe_database_password[0].crn, null)
