@@ -18,13 +18,13 @@ locals {
   tfvars_dns_zone_id       = try(ibm_dns_zone.this[0].zone_id, null)
   tfvars_sg                = { for role, group in ibm_is_security_group.product : role => group.id }
   tfvars_bastion_sg        = var.create_bastion ? [ibm_is_security_group.bastion[0].id] : []
-  # Vault is reached by the bastion, by Boundary's egress workers, and by Terraform Enterprise's runs, which
-  # configure it.
-  tfvars_vault_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "tfe"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
+  # Vault is reached by the bastion, by Boundary's egress workers, by Terraform Enterprise's runs, which
+  # configure it, and by Boundary's controllers, which read the keys that sign Vault's identity tokens.
+  tfvars_vault_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "tfe", "boundary-controller"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
   tfvars_vault_lb_clients    = length(local.tfvars_vault_lb_client_ids) > 0 ? local.tfvars_vault_lb_client_ids : null
-  # Terraform Enterprise is reached by the bastion, by Boundary's egress workers, and by Vault, which reads the
-  # keys that sign its runs' identity tokens.
-  tfvars_tfe_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "vault"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
+  # Terraform Enterprise is reached by the bastion, by Boundary's egress workers, and by Vault and Boundary's
+  # controllers, which read the keys that sign its runs' identity tokens.
+  tfvars_tfe_lb_client_ids = concat(local.tfvars_bastion_sg, [for role in ["boundary-egress-worker", "vault", "boundary-controller"] : local.tfvars_sg[role] if contains(keys(local.tfvars_sg), role)])
   tfvars_tfe_lb_clients    = length(local.tfvars_tfe_lb_client_ids) > 0 ? local.tfvars_tfe_lb_client_ids : null
 
   # Each map is keyed by the product module's own input names.
